@@ -1,0 +1,44 @@
+# Frida's Colouring Book
+
+A colouring app for Frida, Antoine's daughter. Antoine is learning to code as a hobby: explain each change in plain words, short and concrete, and say what to test.
+
+## What the app is
+
+- One file: `index.html`. HTML, CSS and JavaScript together. No build step, no libraries, no internet needed.
+- Two fonts are embedded as base64 in `@font-face` at the top (`KidRound` = Fredoka Bold, `KidCursive` = Playwrite France Moderne). Never print or rewrite those lines; they are huge. Edit around them.
+- Runs on Linux Mint (Firefox/Chrome) and on a phone. Later it becomes an installable app (PWA) published with GitHub Pages.
+
+## How a picture works
+
+- Every picture is drawn with canvas `Path2D` shapes on a 600 x 800 grid (rendered at 1.5x).
+- Each closed shape is drawn white with a black outline (line width 4). Each closed area becomes one tappable area that Frida fills with colour (flood fill on the outline layer).
+- Shape builders: `P(svgPath)`, `circ`, `ell`, `star`, `heart`, `wavy`, `arcBand`, `crescent`, `limb`, `rrect`.
+- Drawing helpers come from `makeH(ctx)`: `sh` (filled + outlined shape), `line` (outline only), `clipped` (line clipped inside a shape), `union` (merge shapes into one outline), `dark` (solid black detail), plus scenery: `cloud`, `flower`, `butterfly`, `sun`, `ground`, `tube` (thick hollow pipe), `snow`, `pine`.
+- Shared extras: `eye`, `face`, `seaweed`, `sand`, `bubbles`, `shell`, `volcano`, `palm`, `wheel`.
+- Order matters: things drawn later sit on top. Background first, character last.
+
+## Adding pictures or sets
+
+- Add sets in `CATALOG` (search "Catalogue (add new sets here)"). Each set: `{ id, name: '<emoji> Name', items: [...] }`.
+- Each item: `{ id: '<prefix>-<name>', name: 'Shown Name', draw: fn }`. Give each set its own one-letter id prefix not used elsewhere.
+- Sets have 6 pictures. Group a set's draw functions in one object (like `SEA`, `FARM`, `ROBO`) placed before `CATALOG`.
+- Reuse the helpers and the house style: round, friendly, simple shapes, thick outlines, a light background scene.
+
+## Rules
+
+- Tap-size rule: every colourable area must be at least `MIN_AREA` = 600 units² (about 25 x 25). Merge or enlarge anything smaller (eyelashes, tiny gaps, thin slivers between shapes).
+- Close every shape. A gap means colour spills.
+- Original designs only: no known characters, mascots, logos or brand names. Real places and landmarks are fine drawn in this simple style.
+- Keep it one self-contained file that works offline.
+
+## Checking work
+
+- Size check: open the page, press F12, Console, run `__check('<item id>')`. An empty list `[]` means every area passes. `__ids` lists all item ids.
+- Visual check: open with `xdg-open index.html` and look at each new picture in 📚 Pictures.
+- After a change works, suggest a commit with a short message, e.g. `git add -A && git commit -m "Add Monuments set"`. Antoine runs the commit himself unless he asks.
+
+## Working style with Antoine
+
+- Ask before big or structural changes; just do small ones.
+- After each change: what changed, where in the file, what to test.
+- British spelling in the app's visible text (colour, favourite).

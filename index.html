@@ -1451,6 +1451,272 @@
     }
   };
 
+  // ================= Monuments =================
+  const rect = (x0, y0, x1, y1) => P(`M ${x0} ${y0} L ${x1} ${y0} L ${x1} ${y1} L ${x0} ${y1} Z`);
+  const archP = (x, top, bot, w) => P(`M ${x - w / 2} ${bot} L ${x - w / 2} ${top + w / 2} A ${w / 2} ${w / 2} 0 0 1 ${x + w / 2} ${top + w / 2} L ${x + w / 2} ${bot} Z`);
+  const pointArch = (x, top, bot, w) => P(`M ${x - w / 2} ${bot} L ${x - w / 2} ${top + w * .7} Q ${x - w / 2} ${top + w * .2} ${x} ${top} Q ${x + w / 2} ${top + w * .2} ${x + w / 2} ${top + w * .7} L ${x + w / 2} ${bot} Z`);
+  const tree = (h, x, base, r = 44) => {
+    h.sh(rect(x - 11, base - r - 40, x + 11, base));
+    h.union([circ(x, base - r * 2 - 30, r), circ(x - r * .7, base - r - 40, r * .75), circ(x + r * .7, base - r - 40, r * .75)]);
+  };
+  const birds = (h, pts) => pts.forEach(([x, y]) => h.line(`M ${x - 30} ${y} Q ${x - 15} ${y - 15} ${x} ${y} Q ${x + 15} ${y - 15} ${x + 30} ${y}`));
+  // A tapering frame (straight sides) with criss-cross bracing, like the Eiffel Tower's ironwork
+  const lattice = (h, xl0, xr0, xl1, xr1, y0, y1, n) => {
+    const c = P(`M ${xl0} ${y0} L ${xr0} ${y0} L ${xr1} ${y1} L ${xl1} ${y1} Z`); h.sh(c);
+    const at = (a, b, y) => a + (b - a) * (y - y0) / (y1 - y0);
+    for (let i = 0; i < n; i++) {
+      const ya = y0 + i * (y1 - y0) / n, yb = y0 + (i + 1) * (y1 - y0) / n;
+      if (i < n - 1) h.clipped(c, `M ${xl1 - 10} ${yb} L ${xr1 + 10} ${yb}`);
+      if (at(xr0, xr1, ya) - at(xl0, xl1, ya) < 60) continue;
+      h.clipped(c, i % 2 ? `M ${at(xr0, xr1, ya)} ${ya} L ${at(xl0, xl1, yb)} ${yb}` : `M ${at(xl0, xl1, ya)} ${ya} L ${at(xr0, xr1, yb)} ${yb}`);
+    }
+  };
+  const windows = (h, xs, ys, w, hg) => xs.forEach(x => ys.forEach(y => h.sh(rect(x - w / 2, y, x + w / 2, y + hg))));
+
+  const MON = {
+    eiffel: h => {
+      const { sh, clipped, cloud, sun, tube, ground, flower } = h;
+      sun(80, 90, 36); cloud(420, 80, 1.1); cloud(30, 260, .9); cloud(470, 330, .9);
+      birds(h, [[430, 200], [500, 230]]);
+      ground(712, 690, 708);
+      tube('M 300 36 L 300 98', 14);
+      sh(P('M 286 96 L 314 96 L 318 130 L 282 130 Z'));
+      lattice(h, 284, 316, 248, 352, 130, 330, 4);
+      sh(rect(234, 326, 366, 352));
+      lattice(h, 250, 350, 196, 404, 352, 500, 3);
+      const deck = rect(168, 496, 432, 530); sh(deck);
+      [212, 256, 300, 344, 388].forEach(x => clipped(deck, `M ${x} 490 L ${x} 536`));
+      const legs = P('M 186 530 L 414 530 L 520 714 L 392 714 Q 300 518 208 714 L 80 714 Z'); sh(legs);
+      clipped(legs, 'M 60 590 L 540 590'); clipped(legs, 'M 60 650 L 540 650');
+      clipped(legs, 'M 151 590 L 248 650'); clipped(legs, 'M 449 590 L 352 650');
+      clipped(legs, 'M 116 650 L 214 714'); clipped(legs, 'M 484 650 L 386 714');
+      clipped(legs, 'M 186 530 L 300 590'); clipped(legs, 'M 414 530 L 300 590');
+      flower(64, 748); flower(536, 748);
+    },
+    bigben: h => {
+      const { sh, line, clipped, cloud, ground, tube, dark } = h;
+      cloud(30, 110, 1); cloud(450, 90, 1.1); birds(h, [[120, 220], [180, 250]]);
+      const pin = x => sh(P(`M ${x - 14} 520 L ${x - 14} 476 L ${x} 448 L ${x + 14} 476 L ${x + 14} 520 Z`));
+      [18, 92, 166, 434, 508, 582].forEach(pin);
+      const wing = P('M -10 510 L 610 510 L 610 720 L -10 720 Z'); sh(wing);
+      [40, 120, 200, 400, 480, 560].forEach(x => { sh(archP(x, 540, 600, 30)); sh(archP(x, 630, 690, 30)); });
+      tube('M 300 22 L 300 66', 16);
+      sh(P('M 232 186 L 300 60 L 368 186 Z')); clipped(P('M 232 186 L 300 60 L 368 186 Z'), 'M 200 130 L 400 130');
+      sh(rect(222, 180, 378, 200));
+      const bel = rect(236, 200, 364, 262); sh(bel);
+      [266, 300, 334].forEach(x => sh(archP(x, 210, 256, 24)));
+      const tw = rect(236, 420, 364, 722); sh(tw);
+      ['M 278 410 L 278 730', 'M 322 410 L 322 730', 'M 230 520 L 370 520', 'M 230 620 L 370 620'].forEach(d => clipped(tw, d));
+      sh(rect(222, 262, 378, 422));
+      sh(circ(300, 342, 66)); sh(circ(300, 342, 52));
+      for (let i = 0; i < 12; i++) { const a = i * TAU / 12; line(`M ${300 + 38 * Math.cos(a)} ${342 + 38 * Math.sin(a)} L ${300 + 46 * Math.cos(a)} ${342 + 46 * Math.sin(a)}`); }
+      line('M 300 342 L 300 304'); line('M 300 342 L 326 356'); dark(circ(300, 342, 6));
+      ground(722, 714, 722);
+      // red double-decker bus
+      const bus = rrect(370, 590, 592, 722, 16); sh(bus);
+      clipped(bus, 'M 360 656 L 600 656');
+      [400, 452, 504, 556].forEach(x => sh(rrect(x - 20, 606, x + 20, 642, 6)));
+      [400, 452].forEach(x => sh(rrect(x - 20, 668, x + 20, 700, 6)));
+      sh(rrect(526, 668, 580, 722, 4));
+      [410, 548].forEach(x => { sh(circ(x, 724, 24)); dark(circ(x, 724, 8)); });
+    },
+    glories: h => {
+      const { sh, clipped, cloud, sun, ground } = h;
+      sun(520, 90, 36); cloud(40, 100, 1.1); cloud(420, 200, .9);
+      const b1 = rect(20, 470, 160, 712); sh(b1); windows(h, [60, 120], [500, 570], 34, 40);
+      const b2 = rect(440, 520, 580, 712); sh(b2); windows(h, [480, 540], [550], 34, 40);
+      const tw = P('M 186 712 L 186 330 C 186 160 244 88 300 88 C 356 88 414 160 414 330 L 414 712 Z'); sh(tw);
+      for (let y = 200; y < 700; y += 50) clipped(tw, `M 170 ${y} L 430 ${y}`);
+      [243, 300, 357].forEach(x => clipped(tw, `M ${x} 200 L ${x} 720`));
+      clipped(tw, 'M 243 200 Q 250 120 300 88'); clipped(tw, 'M 357 200 Q 350 120 300 88');
+      ground(712, 700, 712);
+      tree(h, 90, 748, 38); tree(h, 510, 748, 38);
+    },
+    pedrera: h => {
+      const { sh, cloud, sun, clipped, dark } = h;
+      sun(520, 70, 32); cloud(40, 70, 1);
+      // the "warrior" chimneys on the roof
+      [140, 300, 452].forEach((x, i) => {
+        const top = [150, 128, 150][i];
+        sh(P(`M ${x - 22} 290 L ${x - 15} ${top + 30} L ${x + 15} ${top + 30} L ${x + 22} 290 Z`));
+        sh(P(`M ${x - 32} ${top + 40} Q ${x - 32} ${top - 6} ${x} ${top - 14} Q ${x + 32} ${top - 6} ${x + 32} ${top + 40} Z`));
+        dark(circ(x - 10, top + 14, 5)); dark(circ(x + 10, top + 14, 5));
+      });
+      const f = P('M 30 722 L 30 272 Q 90 222 160 257 Q 230 292 300 252 Q 370 212 440 252 Q 510 292 570 252 L 570 722 Z'); sh(f);
+      const wave = y => `M 20 ${y} Q 90 ${y - 25} 160 ${y} Q 230 ${y + 25} 300 ${y} Q 370 ${y - 25} 440 ${y} Q 510 ${y + 25} 580 ${y}`;
+      const off = x => 12.5 * Math.sin((x - 20) / 280 * TAU) * -1;
+      [360, 450, 540, 630].forEach(y => clipped(f, wave(y)));
+      const xs = [90, 195, 300, 405, 510];
+      xs.forEach(x => sh(rrect(x - 22, 296 + off(x), x + 22, 330 + off(x), 12)));
+      [360, 450, 540].forEach(y => xs.forEach(x => {
+        const t = y + off(x) + 14, b = t + 42;
+        sh(rrect(x - 26, t, x + 26, b, 16));
+        sh(P(`M ${x - 38} ${b} Q ${x - 24} ${b - 20} ${x - 6} ${b - 6} Q ${x + 14} ${b - 24} ${x + 38} ${b - 4} L ${x + 34} ${b + 16} Q ${x} ${b + 24} ${x - 34} ${b + 16} Z`));
+      }));
+      [140, 460].forEach(x => sh(P(`M ${x - 52} 722 L ${x - 52} 690 Q ${x - 52} 650 ${x} 646 Q ${x + 52} 650 ${x + 52} 690 L ${x + 52} 722 Z`)));
+      sh(rrect(262, 656, 338, 700, 18));
+      sh(P('M -10 722 L 610 722 L 610 810 L -10 810 Z'));
+      [100, 300, 500].forEach(x => h.line(`M ${x} 722 L ${x - 20} 810`));
+    },
+    rosada: h => {
+      const { sh, clipped, cloud, sun, tube, line } = h;
+      sun(80, 80, 34); cloud(440, 260, .9); cloud(130, 210, .8);
+      tube('M 300 262 L 300 92', 8);
+      const flag = rect(304, 92, 464, 212); sh(flag);
+      clipped(flag, 'M 300 132 L 470 132'); clipped(flag, 'M 300 172 L 470 172');
+      sh(circ(384, 152, 16));
+      sh(rect(40, 370, 560, 392));
+      const main = rect(48, 392, 552, 702); sh(main);
+      clipped(main, 'M 40 520 L 560 520');
+      [[80, 132, 184], [416, 468, 520]].forEach(xs => xs.forEach(x => { sh(archP(x, 414, 494, 34)); sh(archP(x, 548, 640, 34)); }));
+      sh(P('M 196 300 L 300 252 L 404 300 Z'));
+      sh(rect(206, 296, 394, 314));
+      const mid = rect(214, 314, 386, 702); sh(mid);
+      sh(circ(300, 370, 26));
+      sh(archP(300, 430, 520, 60));
+      sh(archP(300, 586, 702, 96));
+      [244, 356].forEach(x => clipped(mid, `M ${x} 300 L ${x} 710`));
+      sh(P('M -10 702 L 610 702 L 610 810 L -10 810 Z'));
+      h.flower(70, 752); h.flower(530, 752);
+    },
+    obelisco: h => {
+      const { sh, cloud, sun, line, dark } = h;
+      sun(520, 80, 34); cloud(40, 90, 1); cloud(380, 220, .8);
+      sh(rect(10, 380, 130, 640)); windows(h, [44, 96], [404, 474, 544], 30, 40);
+      sh(rect(130, 460, 220, 640));
+      sh(rect(380, 450, 470, 640));
+      sh(rect(470, 360, 590, 640)); windows(h, [504, 556], [386, 456, 526], 30, 40);
+      tree(h, 175, 646, 34); tree(h, 425, 646, 34);
+      sh(P('M -10 640 L 610 640 L 610 810 L -10 810 Z'));
+      [[20, 700, 70, 700], [520, 700, 580, 700], [330, 780, 400, 780], [440, 780, 510, 780]].forEach(([a, b, c, d]) => line(`M ${a} ${b} L ${c} ${d}`));
+      sh(ell(300, 690, 180, 46));
+      sh(P('M 262 692 L 278 172 L 322 172 L 338 692 Z'));
+      sh(P('M 278 172 L 300 118 L 322 172 Z'));
+      sh(rect(288, 192, 312, 232));
+      // taxi
+      sh(P('M 74 712 L 96 676 L 186 676 L 208 712 Z')); line('M 141 676 L 141 712');
+      sh(rect(118, 650, 164, 676));
+      sh(rrect(40, 708, 240, 762, 16));
+      [86, 194].forEach(x => { sh(circ(x, 764, 24)); dark(circ(x, 764, 7)); });
+    },
+    sagrada: h => {
+      const { sh, clipped, cloud, sun, ground } = h;
+      sun(80, 90, 34); cloud(440, 90, 1);
+      const spire = (x, top, w) => {
+        const s = P(`M ${x - w} 600 C ${x - w} ${top + 150} ${x - 8} ${top + 40} ${x} ${top} C ${x + 8} ${top + 40} ${x + w} ${top + 150} ${x + w} 600 Z`);
+        sh(s);
+        for (let y = top + 110; y < 450; y += 64) clipped(s, `M ${x - 60} ${y} L ${x + 60} ${y}`);
+        sh(circ(x, top - 16, 18));
+      };
+      spire(130, 200, 38); spire(470, 200, 38); spire(232, 110, 42); spire(368, 110, 42);
+      sh(P('M 176 530 L 300 396 L 424 530 Z')); sh(circ(300, 480, 28));
+      const f = rect(60, 526, 540, 716); sh(f);
+      clipped(f, 'M 50 566 L 550 566');
+      sh(pointArch(300, 590, 716, 100));
+      sh(pointArch(150, 610, 716, 70)); sh(pointArch(450, 610, 716, 70));
+      ground(716, 708, 716);
+      tree(h, 60, 750, 30); tree(h, 540, 750, 30);
+    },
+    pisa: h => {
+      const { ctx, sh, clipped, cloud, sun, ground, flower } = h;
+      sun(80, 90, 34); cloud(430, 90, 1.1); cloud(40, 300, .8);
+      ground(702, 690, 702);
+      ctx.save(); ctx.translate(300, 712); ctx.rotate(.09);
+      sh(P('M -64 -600 Q -60 -640 0 -646 Q 60 -640 64 -600 Z'));
+      const bel = rect(-62, -604, 62, -540); sh(bel);
+      [-34, 0, 34].forEach(x => sh(archP(x, -594, -548, 24)));
+      sh(rect(-96, -546, 96, -530));
+      const body = rect(-86, -530, 86, -60); sh(body);
+      for (let i = 1; i < 7; i++) clipped(body, `M -100 ${-60 - i * 67} L 100 ${-60 - i * 67}`);
+      for (let i = 0; i < 7; i++) {
+        const yb = -60 - i * 67, yt = yb - 67;
+        [-64, -32, 0, 32, 64].forEach(x => sh(archP(x, yt + 12, yb - 8, 24)));
+      }
+      const base = rect(-98, -64, 98, 20); sh(base);
+      [-60, 0, 60].forEach(x => sh(archP(x, -48, 20, 36)));
+      ctx.restore();
+      tree(h, 64, 742, 36); tree(h, 536, 742, 36);
+      flower(180, 744); flower(420, 744);
+    },
+    pyramids: h => {
+      const { sh, clipped, sun, line, dark, tube } = h;
+      sun(480, 110, 46); birds(h, [[120, 120], [190, 160]]);
+      sh(P('M -10 600 L 100 390 L 220 600 Z'));
+      sh(P('M 400 600 L 510 400 L 620 600 Z'));
+      const big = P('M 110 600 L 300 250 L 490 600 Z'); sh(big);
+      clipped(big, 'M 300 250 L 350 610');
+      [340, 420, 500].forEach(y => clipped(big, `M 100 ${y} L 500 ${y}`));
+      sh(P('M -10 570 Q 150 530 300 570 Q 450 610 610 556 L 610 810 L -10 810 Z'));
+      line('M 300 650 Q 450 620 610 660'); line('M 380 740 Q 480 714 600 740');
+      // camel
+      [120, 150, 214, 244].forEach(x => sh(rrect(x - 9, 640, x + 9, 760, 8)));
+      tube('M 236 640 Q 286 620 286 566', 26);
+      h.union([ell(180, 650, 84, 42), ell(150, 610, 40, 38), ell(212, 614, 36, 32)]);
+      sh(ell(300, 560, 32, 20, -.2)); dark(circ(304, 552, 5));
+      line('M 98 640 Q 80 660 86 690');
+    },
+    taj: h => {
+      const { sh, clipped, cloud, sun, tube, line } = h;
+      cloud(200, 70, 1); cloud(410, 110, .8); sun(80, 90, 32);
+      sh(P('M -10 600 L 610 600 L 610 810 L -10 810 Z'));
+      [75, 525].forEach(x => {
+        const m = rect(x - 16, 230, x + 16, 600); sh(m);
+        sh(P(`M ${x - 24} 232 Q ${x - 24} 196 ${x} 184 Q ${x + 24} 196 ${x + 24} 232 Z`));
+        [330, 450].forEach(y => sh(rect(x - 26, y, x + 26, y + 18)));
+      });
+      tube('M 300 84 L 300 134', 14);
+      [172, 428].forEach(x => sh(P(`M ${x - 32} 334 Q ${x - 32} 290 ${x} 276 Q ${x + 32} 290 ${x + 32} 334 Z`)));
+      sh(P('M 222 302 C 160 240 240 186 300 132 C 360 186 440 240 378 302 Z'));
+      sh(rect(232, 298, 368, 334));
+      const bld = rect(140, 330, 460, 582); sh(bld);
+      clipped(bld, 'M 240 320 L 240 590'); clipped(bld, 'M 360 320 L 360 590');
+      sh(pointArch(300, 380, 582, 76));
+      [190, 410].forEach(x => { sh(pointArch(x, 356, 444, 50)); sh(pointArch(x, 474, 570, 50)); });
+      sh(rect(40, 580, 560, 620));
+      const pool = P('M 252 620 L 348 620 L 390 810 L 210 810 Z'); sh(pool);
+      [660, 720, 780].forEach(y => clipped(pool, `M 200 ${y} Q 300 ${y - 14} 400 ${y}`));
+      [[170, 690], [430, 690], [100, 760], [500, 760]].forEach(([x, y]) => { sh(rect(x - 6, y + 30, x + 6, y + 60)); sh(ell(x, y, 24, 52)); });
+      line('M 20 660 Q 40 650 60 660'); line('M 540 660 Q 560 650 580 660');
+    },
+    colosseum: h => {
+      const { sh, clipped, cloud, sun, ground } = h;
+      sun(520, 80, 34); cloud(40, 90, 1.1); cloud(300, 130, .8);
+      const back = P('M 300 300 Q 450 286 586 312 L 586 690 L 300 690 Z'); sh(back);
+      [400, 470, 540].forEach(x => sh(archP(x, 340, 400, 34)));
+      const f = P('M 24 690 L 24 222 Q 190 200 360 212 L 360 300 L 446 300 L 446 410 L 522 410 L 522 540 L 578 540 L 578 690 Z'); sh(f);
+      [300, 410, 540].forEach(y => clipped(f, `M 10 ${y} L 590 ${y}`));
+      const cols = [62, 126, 190, 254, 318, 382, 446, 510];
+      cols.filter(x => x < 340).forEach(x => sh(rect(x - 17, 244, x + 17, 276)));
+      cols.filter(x => x < 420).forEach(x => sh(archP(x, 324, 396, 40)));
+      cols.filter(x => x < 500).forEach(x => sh(archP(x, 432, 526, 42)));
+      cols.forEach(x => sh(archP(x, 562, 690, 44)));
+      ground(690, 680, 690);
+    },
+    opera: h => {
+      const { sh, clipped, cloud, sun, line } = h;
+      sun(80, 80, 32); cloud(220, 70, .9);
+      // Harbour Bridge behind
+      const br = P('M 330 500 Q 470 240 620 500 L 590 500 Q 470 290 360 500 Z'); sh(br);
+      sh(rect(310, 470, 620, 492));
+      [430, 470, 510].forEach(x => clipped(P('M 360 500 Q 470 290 590 500 Z'), `M ${x} 300 L ${x} 470`));
+      const sail = (x0, x1, tx, ty) => {
+        const s = P(`M ${x0} 570 Q ${x0 + (tx - x0) * .05} ${ty + 40} ${tx} ${ty} Q ${(tx + x1) / 2 - 10} ${(ty + 570) / 2 + 10} ${x1} 570 Z`);
+        sh(s);
+        clipped(s, `M ${(x0 + x1) / 2} 580 L ${tx} ${ty}`);
+      };
+      sail(330, 470, 470, 380); sail(270, 420, 420, 330);
+      sail(200, 360, 360, 290); sail(110, 300, 300, 250);
+      sail(40, 210, 200, 330);
+      const pod = P('M 10 560 L 590 560 L 590 610 L 10 610 Z'); sh(pod);
+      clipped(pod, 'M 0 585 L 600 585');
+      sh(P('M -10 610 L 610 610 L 610 810 L -10 810 Z'));
+      [[60, 670], [250, 700], [440, 660], [120, 760], [380, 770], [530, 730]].forEach(([x, y]) => line(`M ${x} ${y} Q ${x + 20} ${y - 14} ${x + 40} ${y} Q ${x + 60} ${y - 14} ${x + 80} ${y}`));
+      sh(P('M 400 700 L 540 700 L 520 740 L 420 740 Z'));
+      h.tube('M 470 700 L 470 620', 8);
+      sh(P('M 476 630 L 476 694 L 530 694 Z'));
+    }
+  };
+
   // ================= Letters & tracing =================
   const GUIDE = '#cfcfcf';
   const fitSize = (ctx, text, font, max, maxW) => { ctx.font = `${font.replace('{s}', 100)}`; const w = ctx.measureText(text).width; return Math.min(max, 100 * maxW / w); };
@@ -1591,6 +1857,20 @@
       { id: 'b-flying',   name: 'Flying Robot',   draw: ROBO.flying },
       { id: 'b-garden',   name: 'Gardener Robot', draw: ROBO.gardener },
       { id: 'b-space',    name: 'Space Robot',    draw: ROBO.space },
+    ]},
+    { id: 'monuments', name: '🏛️ Monuments', items: [
+      { id: 'v-eiffel',    name: 'Eiffel Tower',      draw: MON.eiffel },
+      { id: 'v-bigben',    name: 'Big Ben',           draw: MON.bigben },
+      { id: 'v-glories',   name: 'Torre Glòries',     draw: MON.glories },
+      { id: 'v-pedrera',   name: 'La Pedrera',        draw: MON.pedrera },
+      { id: 'v-sagrada',   name: 'Sagrada Família',   draw: MON.sagrada },
+      { id: 'v-rosada',    name: 'Casa Rosada',       draw: MON.rosada },
+      { id: 'v-obelisco',  name: 'El Obelisco',       draw: MON.obelisco },
+      { id: 'v-pisa',      name: 'Tower of Pisa',     draw: MON.pisa },
+      { id: 'v-colosseum', name: 'Colosseum',         draw: MON.colosseum },
+      { id: 'v-pyramids',  name: 'Pyramids',          draw: MON.pyramids },
+      { id: 'v-taj',       name: 'Taj Mahal',         draw: MON.taj },
+      { id: 'v-opera',     name: 'Sydney Opera House', draw: MON.opera },
     ]},
     { id: 'words', name: '🔤 Words', words: true, items: WORDS.map(w => ({ id: 'w-' + w.toLowerCase(), name: w, draw: wordPage(w), trace: true })) },
     { id: 'abc', name: '🅰️ ABC', items: ABC.map(L => ({ id: 'l-' + L, name: L, draw: letterPage(L), trace: true })) },
