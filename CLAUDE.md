@@ -8,6 +8,13 @@ A colouring app for Frida, Antoine's daughter. Antoine is learning to code as a 
 - Two fonts are embedded as base64 in `@font-face` at the top (`KidRound` = Fredoka Bold, `KidCursive` = Playwrite France Moderne). Never print or rewrite those lines; they are huge. Edit around them.
 - Runs on Linux Mint (Firefox/Chrome) and on a phone. Later it becomes an installable app (PWA) published with GitHub Pages.
 
+## Screens
+
+- Four levels, each a `<div class="screen">`: Home "Frida Land" (`scrHome`) → an activity's sets (`scrAct`) → a set's pictures (`scrSet`) → colouring (`scrColour`).
+- Navigation code: search "Screens and navigation". `go(state)` moves forward and adds a browser-history step; every `⬅ Back` button (`data-back`) and the phone's back button call `history.back()`.
+- The app always opens on Home.
+- Activities live in `ACTIVITIES` (just after `CATALOG`): `{ id, name, cover: '<item id for the card picture>', sets: [set ids] }`. Every set in `CATALOG` must be listed in one activity, or it won't show up.
+
 ## How a picture works
 
 - Every picture is drawn with canvas `Path2D` shapes on a 600 x 800 grid (rendered at 1.5x).
@@ -21,6 +28,7 @@ A colouring app for Frida, Antoine's daughter. Antoine is learning to code as a 
 
 - Add sets in `CATALOG` (search "Catalogue (add new sets here)"). Each set: `{ id, name: '<emoji> Name', items: [...] }`.
 - Each item: `{ id: '<prefix>-<name>', name: 'Shown Name', draw: fn }`. Give each set its own one-letter id prefix not used elsewhere.
+- Then add the set's id to an activity's `sets` list in `ACTIVITIES`.
 - Sets have 6 pictures. Group a set's draw functions in one object (like `SEA`, `FARM`, `ROBO`) placed before `CATALOG`.
 - Reuse the helpers and the house style: round, friendly, simple shapes, thick outlines, a light background scene.
 
@@ -34,7 +42,7 @@ A colouring app for Frida, Antoine's daughter. Antoine is learning to code as a 
 ## Checking work
 
 - Size check: open the page, press F12, Console, run `__check('<item id>')`. An empty list `[]` means every area passes. `__ids` lists all item ids.
-- Visual check: open with `xdg-open index.html` and look at each new picture in 📚 Pictures.
+- Visual check: open with `xdg-open index.html` and look at each new picture (Home → 🎨 Colouring → the set).
 - After a change works, suggest a commit with a short message, e.g. `git add -A && git commit -m "Add Monuments set"`. Antoine runs the commit himself unless he asks.
 
 ## Working style with Antoine
