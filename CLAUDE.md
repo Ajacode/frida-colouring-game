@@ -22,6 +22,7 @@ A colouring app for Frida, Antoine's daughter. Antoine is learning to code as a 
 - Shape builders: `P(svgPath)`, `circ`, `ell`, `star`, `heart`, `wavy`, `arcBand`, `crescent`, `limb`, `rrect`.
 - Drawing helpers come from `makeH(ctx)`: `sh` (filled + outlined shape), `line` (outline only), `clipped` (line clipped inside a shape), `union` (merge shapes into one outline), `dark` (solid black detail), plus scenery: `cloud`, `flower`, `butterfly`, `sun`, `ground`, `tube` (thick hollow pipe), `snow`, `pine`.
 - Shared extras: `eye`, `face`, `seaweed`, `sand`, `bubbles`, `shell`, `volcano`, `palm`, `wheel`.
+- Dragons: `dragon(h, o)` draws the dragon with options (wings, arms, mouth, feet, tail, stripes, plus waist/neck/held extras); `placeDragon(h, x, y, k, o)` puts its feet at (x, y) at scale k. Below k ≈ 0.75 small details fail the size check.
 - Order matters: things drawn later sit on top. Background first, character last.
 
 ## Adding pictures or sets

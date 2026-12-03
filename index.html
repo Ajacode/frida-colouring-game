@@ -1735,6 +1735,165 @@
     }
   };
 
+  // ================= Dragons (in 🦄 Creatures) =================
+  // dragon(h, o) draws a chubby, friendly dragon facing us: feet at y 690, centred on x 300.
+  //   o.wings: 'rest' (at its sides) or 'up' (spread for flying)
+  //   o.arms:  'down', 'up' (cheering) or 'hold' (right paw up, holding o.held)
+  //   o.mouth: 'smile' or 'blow' (round "o")
+  //   o.feet:  'stand', 'dangle' (flying) or 'skates'
+  //   o.tail:  'curl' (up on the right) or 'hang' (straight down, e.g. over a wall)
+  //   o.stripes: belly stripe heights;  o.waist / o.neck / o.held: extra drawings (tutu, scarf, ice cream)
+  function dragon(h, o = {}) {
+    const { sh, line, clipped, dark, tube } = h;
+    const both = f => [-1, 1].forEach(s => f(v => 300 + s * (v - 300)));   // draw left side, then the mirrored right side
+
+    // Wings (behind everything)
+    both(X => {
+      if (o.wings === 'up') {
+        const w = P(`M ${X(240)} 410 C ${X(195)} 330 ${X(140)} 230 ${X(55)} 190 Q ${X(85)} 250 ${X(70)} 305 Q ${X(118)} 302 ${X(122)} 352 Q ${X(165)} 348 ${X(172)} 398 Q ${X(205)} 398 ${X(222)} 450 Z`);
+        sh(w); clipped(w, `M ${X(240)} 410 L ${X(70)} 305`);
+      } else sh(P(`M ${X(240)} 380 C ${X(205)} 340 ${X(150)} 300 ${X(90)} 288 Q ${X(110)} 330 ${X(100)} 366 Q ${X(138)} 366 ${X(145)} 402 Q ${X(178)} 400 ${X(188)} 436 Q ${X(210)} 432 ${X(226)} 448 Z`));
+    });
+
+    // Tail with a spade tip
+    if (o.tail === 'hang') {
+      tube('M 380 600 C 420 660 440 740 430 850', 30);
+      sh(P('M 390 842 Q 420 880 432 926 Q 458 884 488 850 Q 440 862 390 842 Z'));
+    } else {
+      tube('M 360 640 C 450 670 520 640 522 570 C 523 540 515 520 506 508', 30);
+      sh(P('M 480 516 Q 474 470 512 438 Q 546 468 532 516 Q 506 500 480 516 Z'));
+    }
+
+    // Horns, ear fins and a spike on top (behind the head)
+    both(X => {
+      sh(P(`M ${X(232)} 196 Q ${X(196)} 150 ${X(206)} 92 Q ${X(240)} 140 ${X(268)} 176 Z`));
+      sh(P(`M ${X(194)} 236 L ${X(132)} 196 L ${X(144)} 262 L ${X(192)} 280 Z`));
+    });
+    sh(P('M 262 186 L 300 96 L 338 186 Z'));
+
+    // Legs hanging down when flying (behind the body)
+    if (o.feet === 'dangle') { sh(ell(255, 690, 34, 48, .15)); sh(ell(345, 690, 34, 48, -.15)); }
+
+    // Body and striped belly
+    sh(P('M 300 350 C 200 350 172 500 178 590 C 182 660 232 694 300 694 C 368 694 418 660 422 590 C 428 500 400 350 300 350 Z'));
+    const belly = ell(300, 565, 82, 112); sh(belly);
+    (o.stripes || [505, 548, 591, 634]).forEach(y => clipped(belly, `M 200 ${y} Q 300 ${y + 14} 400 ${y}`));
+    if (o.waist) o.waist(h);
+
+    // Feet
+    if (o.feet === 'skates') {
+      both(X => {
+        sh(P(`M ${X(198)} 640 L ${X(258)} 640 L ${X(262)} 700 L ${X(192)} 700 Z`));   // boot
+        sh(rrect(Math.min(X(184), X(272)), 700, Math.max(X(184), X(272)), 718, 9));   // blade
+      });
+    } else if (o.feet !== 'dangle') { sh(ell(248, 682, 50, 26)); sh(ell(352, 682, 50, 26)); }
+
+    if (o.neck) o.neck(h);
+
+    // Arms
+    if (o.arms === 'up') { sh(ell(178, 392, 25, 56, -.6)); sh(ell(422, 392, 25, 56, .6)); }
+    else {
+      sh(ell(206, 515, 25, 56, .25));
+      if (o.arms === 'hold') { if (o.held) o.held(h); sh(circ(400, 480, 26)); }
+      else sh(ell(394, 515, 25, 56, -.25));
+    }
+
+    // Head, snout and face
+    sh(ell(300, 255, 124, 96));
+    sh(ell(300, 306, 64, 44));
+    dark(ell(282, 292, 7, 5)); dark(ell(318, 292, 7, 5));
+    eye(h, 252, 220, 28); eye(h, 348, 220, 28);
+    sh(circ(206, 276, 23)); sh(circ(394, 276, 23));
+    if (o.mouth === 'blow') dark(ell(300, 328, 13, 11));
+    else line('M 274 320 Q 300 336 326 320');
+  }
+  // Place the dragon so its feet (300, 690) land on (x, y), scaled by k
+  const placeDragon = (h, x, y, k, o) => {
+    const { ctx } = h, lw = ctx.lineWidth;
+    ctx.save(); ctx.translate(x - 300 * k, y - 690 * k); ctx.scale(k, k); ctx.lineWidth = lw / k;
+    dragon(h, o);
+    ctx.restore();
+  };
+
+  const DRAGON = {
+    fly: h => {
+      const { sh, sun, cloud, ground } = h;
+      sun(80, 85, 38);
+      cloud(420, 60, 1.1); cloud(-20, 330, 1.2); cloud(470, 420, 1.2);
+      birds(h, [[200, 70], [520, 230]]);
+      sh(P('M -10 740 Q 140 600 330 740 Z')); sh(P('M 260 740 Q 450 620 610 700 L 610 740 Z'));
+      ground(735, 720, 735);
+      tree(h, 90, 760, 34); tree(h, 520, 760, 34);
+      placeDragon(h, 300, 600, .8, { wings: 'up', arms: 'up', feet: 'dangle' });
+    },
+    rainbow: h => {
+      const { sh, cloud, ground, flower } = h;
+      const R = [200, 174, 148, 122];
+      for (let i = 0; i < 3; i++) sh(arcBand(42, 380, R[i], R[i + 1]));
+      cloud(174, 380, 1);
+      sh(star(470, 90, 30)); sh(star(300, 60, 26)); sh(heart(545, 220, 26));
+      ground(705, 685, 705);
+      flower(70, 745); flower(200, 755);
+      placeDragon(h, 390, 730, .76, { wings: 'rest', arms: 'down', mouth: 'blow' });
+    },
+    castle: h => {
+      const { sh, clipped, sun, cloud, ground } = h;
+      sun(530, 80, 38); cloud(40, 90, 1.1);
+      sh(P('M -10 700 L 80 520 L 170 700 Z')); sh(P('M 430 700 L 520 520 L 610 700 Z'));
+      ground(670, 660, 670);
+      const tw = rect(136, 540, 464, 820); sh(tw);
+      [610, 690].forEach(y => clipped(tw, `M 136 ${y} L 464 ${y}`));
+      sh(archP(220, 640, 740, 64));
+      sh(rect(96, 492, 504, 540));
+      [[96, 140], [150, 190], [410, 450], [460, 504]].forEach(([a, b]) => sh(rect(a, 456, b, 492)));
+      placeDragon(h, 300, 512, .78, { wings: 'rest', arms: 'down', tail: 'hang' });
+    },
+    icecream: h => {
+      const { sh, sun, cloud, ground, flower, butterfly } = h;
+      sun(80, 85, 38); cloud(430, 70, 1.1);
+      butterfly(540, 560);
+      ground(705, 680, 700);
+      flower(70, 745); flower(536, 745);
+      placeDragon(h, 290, 700, .9, {
+        wings: 'rest', arms: 'hold',
+        held: () => {
+          const cone = P('M 364 404 L 436 404 L 400 500 Z'); sh(cone);
+          h.clipped(cone, 'M 360 430 L 440 430');
+          sh(P(`M 362 406 ${wavy(362, 438, 406, 3, 14)} Q 444 344 400 338 Q 356 344 362 406 Z`));
+        },
+      });
+    },
+    tutu: h => {
+      const { sh, ground, flower } = h;
+      [[70, 90], [540, 100], [70, 420], [540, 420]].forEach(([x, y], i) => sh(i % 2 ? heart(x, y - 20, 28) : star(x, y, 32)));
+      ground(715, 695, 715);
+      flower(70, 750); flower(536, 750);
+      placeDragon(h, 300, 735, .92, {
+        wings: 'rest', arms: 'up', stripes: [505, 548],
+        waist: () => {
+          sh(P(`M 190 570 Q 300 596 410 570 L 444 606 ${wavy(444, 156, 606, 7, 18)} Z`));   // tutu
+          sh(P('M 190 570 Q 300 596 410 570 L 412 588 Q 300 614 188 588 Z'));                 // waistband
+        },
+      });
+    },
+    skate: h => {
+      const { sh, snow, pine } = h;
+      snow([[60, 80], [180, 160], [70, 300], [520, 70], [560, 220], [430, 140]]);
+      sh(P('M -10 560 Q 150 500 330 580 L 610 540 L 610 810 L -10 810 Z'));
+      pine(62, 640, 96, 190); pine(548, 640, 76, 170);
+      const ice = ell(300, 792, 330, 58); sh(ice);
+      h.clipped(ice, 'M 40 790 Q 80 770 120 790'); h.clipped(ice, 'M 470 790 Q 510 806 560 784');
+      placeDragon(h, 300, 702, .86, {
+        wings: 'rest', arms: 'up', feet: 'skates',
+        neck: () => {
+          const tail = P('M 334 380 L 376 382 L 392 480 L 350 486 Z'); sh(tail);
+          h.clipped(tail, 'M 330 446 L 400 444');
+          sh(P('M 206 356 Q 300 392 394 356 L 398 396 Q 300 432 202 396 Z'));
+        },
+      });
+    },
+  };
+
   // ================= Letters & tracing =================
   const GUIDE = '#cfcfcf';
   const fitSize = (ctx, text, font, max, maxW) => { ctx.font = `${font.replace('{s}', 100)}`; const w = ctx.measureText(text).width; return Math.min(max, 100 * maxW / w); };
@@ -1795,6 +1954,12 @@
       { id: 'u-cloud',    name: 'Cloud Unicorn',    draw: UNI.cloud },
       { id: 'u-dreamy',   name: 'Dreamy Unicorn',   draw: UNI.dreamy },
       { id: 'u-butterfly', name: 'Butterfly Unicorn', draw: UNI.butterflies },
+      { id: 'n-fly',      name: 'Flying Dragon',    draw: DRAGON.fly },
+      { id: 'n-rainbow',  name: 'Rainbow Dragon',   draw: DRAGON.rainbow },
+      { id: 'n-castle',   name: 'Castle Dragon',    draw: DRAGON.castle },
+      { id: 'n-icecream', name: 'Ice Cream Dragon', draw: DRAGON.icecream },
+      { id: 'n-tutu',     name: 'Tutu Dragon',      draw: DRAGON.tutu },
+      { id: 'n-skate',    name: 'Skating Dragon',   draw: DRAGON.skate },
     ]},
     { id: 'family', name: '👨‍👩‍👧 Family', items: [
       { id: 'f-park',  name: 'Walk in the Park', draw: FAM.park },
