@@ -29,7 +29,9 @@ A colouring app for Frida, Antoine's daughter. Antoine is learning to code as a 
 - Add sets in `CATALOG` (search "Catalogue (add new sets here)"). Each set: `{ id, name: '<emoji> Name', items: [...] }`.
 - Each item: `{ id: '<prefix>-<name>', name: 'Shown Name', draw: fn }`. Give each set its own one-letter id prefix not used elsewhere.
 - Then add the set's id to an activity's `sets` list in `ACTIVITIES`.
-- Sets have 6 pictures. Group a set's draw functions in one object (like `SEA`, `FARM`, `ROBO`) placed before `CATALOG`.
+- Most sets have 6 pictures; merged sets (Vehicles, Pets) and Architecture have more.
+- A set's card shows its first picture, or the picture named in its optional `cover: '<item id>'`.
+- Picture ids never change when sets are regrouped (e.g. Pets still holds `c-`, `d-`, `r-` items), so saved colouring keeps working. Group a set's draw functions in one object (like `SEA`, `FARM`, `ROBO`) placed before `CATALOG`.
 - Reuse the helpers and the house style: round, friendly, simple shapes, thick outlines, a light background scene.
 
 ## Rules

@@ -1788,7 +1788,7 @@
       { id: 'p-balloon', name: 'Balloon Princess', draw: princess({ hair: 'curly', dress: 'scallop', acc: 'balloon', bg: 'castle' }) },
       { id: 'p-rainbow', name: 'Rainbow Princess', draw: princess({ hair: 'bun',  dress: 'scallop', acc: 'flower',  bg: 'garden' }) },
     ]},
-    { id: 'unicorns', name: '🦄 Unicorns', items: [
+    { id: 'creatures', name: '🦄 Creatures', items: [
       { id: 'u-meadow',   name: 'Rainbow Unicorn',  draw: UNI.meadow },
       { id: 'u-night',    name: 'Night Sky Unicorn', draw: UNI.night },
       { id: 'u-portrait', name: 'Unicorn Portrait', draw: UNI.portrait },
@@ -1804,31 +1804,33 @@
       { id: 'f-party', name: 'Birthday Party',   draw: FAM.party },
       { id: 'f-stars', name: 'Starry Night',     draw: FAM.stars },
     ]},
-    { id: 'moto', name: '🏍️ Adventure Bikes', items: [
+    { id: 'vehicles', name: '🚗 Vehicles', cover: 'g-train', items: [
       { id: 'm-mountain', name: 'Mountain Ride', draw: MOTO.mountains },
       { id: 'm-desert',   name: 'Desert Rally',  draw: MOTO.desert },
       { id: 'm-camp',     name: 'Camp Night',    draw: MOTO.camp },
       { id: 'm-forest',   name: 'Forest Trail',  draw: MOTO.forest },
       { id: 'm-sea',      name: 'Seaside Road',  draw: MOTO.seaside },
       { id: 'm-sunset',   name: 'Sunset Ride',   draw: MOTO.sunset },
+      { id: 'g-train',   name: 'Steam Train',     draw: GO.train },
+      { id: 'g-rocket',  name: 'Space Rocket',    draw: GO.rocket },
+      { id: 'g-fire',    name: 'Fire Engine',     draw: GO.fire },
+      { id: 'g-tractor', name: 'Tractor',         draw: GO.tractor },
+      { id: 'g-balloon', name: 'Hot-Air Balloon', draw: GO.balloon },
+      { id: 'g-boat',    name: 'Sailboat',        draw: GO.boat },
     ]},
-    { id: 'cats', name: '🐱 Cats', items: [
+    { id: 'pets', name: '🐾 Pets', items: [
       { id: 'c-sit',      name: 'Kitty with Yarn', draw: CAT.sitting },
       { id: 'c-sleep',    name: 'Sleepy Cat',      draw: CAT.sleeping },
       { id: 'c-portrait', name: 'Cat Portrait',    draw: CAT.portrait },
       { id: 'c-garden',   name: 'Garden Kitty',    draw: CAT.garden },
       { id: 'c-fish',     name: 'Kitty & Fish Bowl', draw: CAT.fishbowl },
       { id: 'c-box',      name: 'Cat in a Box',    draw: CAT.box },
-    ]},
-    { id: 'puppies', name: '🐶 Puppies', items: [
       { id: 'd-ball',     name: 'Puppy with Ball',  draw: PUP.ball },
       { id: 'd-portrait', name: 'Puppy Portrait',   draw: PUP.portrait },
       { id: 'd-sleepy',   name: 'Sleepy Puppy',     draw: PUP.sleepy },
       { id: 'd-house',    name: 'Puppy & Doghouse', draw: PUP.house },
       { id: 'd-bone',     name: 'Puppy with Bone',  draw: PUP.bone },
       { id: 'd-park',     name: 'Puppy in the Park', draw: PUP.park },
-    ]},
-    { id: 'mice', name: '🐭 Mice', items: [
       { id: 'r-cheese',     name: 'Mouse & Cheese',     draw: MOUSE.cheese },
       { id: 'r-portrait',   name: 'Mouse Portrait',     draw: MOUSE.portrait },
       { id: 'r-teacup',     name: 'Teacup Mouse',       draw: MOUSE.teacup },
@@ -1836,7 +1838,7 @@
       { id: 'r-balloon',    name: 'Mouse with Balloon', draw: MOUSE.balloon },
       { id: 'r-moon',       name: 'Mouse on the Moon',  draw: MOUSE.moon },
     ]},
-    { id: 'sea', name: '🐠 Under the Sea', items: [
+    { id: 'ocean', name: '🐠 Ocean', items: [
       { id: 's-fish',    name: 'Happy Fish',   draw: SEA.fish },
       { id: 's-turtle',  name: 'Sea Turtle',   draw: SEA.turtle },
       { id: 's-octopus', name: 'Octopus',      draw: SEA.octopus },
@@ -1860,14 +1862,6 @@
       { id: 'x-ptero', name: 'Pterodactyl',    draw: DINO.ptero },
       { id: 'x-hatch', name: 'Baby Dino',      draw: DINO.hatch },
     ]},
-    { id: 'go', name: '🚂 Things That Go', items: [
-      { id: 'g-train',   name: 'Steam Train',     draw: GO.train },
-      { id: 'g-rocket',  name: 'Space Rocket',    draw: GO.rocket },
-      { id: 'g-fire',    name: 'Fire Engine',     draw: GO.fire },
-      { id: 'g-tractor', name: 'Tractor',         draw: GO.tractor },
-      { id: 'g-balloon', name: 'Hot-Air Balloon', draw: GO.balloon },
-      { id: 'g-boat',    name: 'Sailboat',        draw: GO.boat },
-    ]},
     { id: 'robots', name: '🤖 Robots', items: [
       { id: 'b-friendly', name: 'Friendly Robot', draw: ROBO.friendly },
       { id: 'b-wheelie',  name: 'Wheelie Robot',  draw: ROBO.wheelie },
@@ -1876,7 +1870,7 @@
       { id: 'b-garden',   name: 'Gardener Robot', draw: ROBO.gardener },
       { id: 'b-space',    name: 'Space Robot',    draw: ROBO.space },
     ]},
-    { id: 'monuments', name: '🏛️ Monuments', items: [
+    { id: 'architecture', name: '🏛️ Architecture', items: [
       { id: 'v-eiffel',    name: 'Eiffel Tower',      draw: MON.eiffel },
       { id: 'v-bigben',    name: 'Big Ben',           draw: MON.bigben },
       { id: 'v-glories',   name: 'Torre Glòries',     draw: MON.glories },
@@ -1901,7 +1895,7 @@
   // To add an activity: add a line here. "cover" is the picture shown on its card.
   const ACTIVITIES = [
     { id: 'colour', name: '🎨 Colouring', cover: 'p-star',
-      sets: ['princesses', 'unicorns', 'family', 'moto', 'cats', 'puppies', 'mice', 'sea', 'farm', 'dino', 'go', 'robots', 'monuments'] },
+      sets: ['princesses', 'creatures', 'family', 'vehicles', 'pets', 'ocean', 'farm', 'dino', 'robots', 'architecture'] },
     { id: 'write', name: '✏️ Writing', cover: 'w-frida',
       sets: ['words', 'abc', 'cursive'] },
   ];
@@ -2155,7 +2149,7 @@
       $('actTitle').textContent = a.name;
       const g = $('actGrid'); g.innerHTML = '';
       a.sets.map(findSet).filter(Boolean).forEach(cat =>
-        g.appendChild(card(cat.items[0], cat.name, () => go({ scr: 'set', act: a.id, set: cat.id }))));
+        g.appendChild(card(findItem(cat.cover) || cat.items[0], cat.name, () => go({ scr: 'set', act: a.id, set: cat.id }))));
     } else if (st.scr === 'set') {
       const cat = findSet(st.set); if (!cat) return home();
       $('setTitle').textContent = cat.name;
