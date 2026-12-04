@@ -1937,8 +1937,214 @@
   const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
   const WORDS = ['Frida', 'Papa', 'Maman'];
 
+  // ================= Monstres (Frida's own drawings) =================
+  // Copied from the sketch Frida and Papa drew: assets/sketches/monstres.jpg
+  // Frida will name her monsters: change the names here, nowhere else.
+  const MONSTER_NAMES = {
+    cloud: 'Monstre 1', wiggly: 'Monstre 2', smiley: 'Monstre 3',
+    ghost: 'Monstre 4', birdfox: 'Monstre 5', slug: 'Monstre 6',
+  };
+
+  // --- Hand-drawn helpers ---
+  // A "seeded" random number from -0.5 to 0.5: the same seed always gives the same wobble,
+  // so a monster looks the same every time (and saved colouring still lines up).
+  const wobbler = seed => () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280 - .5; };
+  const f1 = n => n.toFixed(1);
+  const pts2d = ps => ps.map(p => f1(p[0]) + ' ' + f1(p[1]));
+  // Point on a smooth curve between b and c (a and e are their neighbours), t from 0 to 1
+  const crPt = (a, b, c, e, t) => [0, 1].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * t
+    + (2 * a[k] - 5 * b[k] + 4 * c[k] - e[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + e[k]) * t * t * t));
+
+  // Smooth wobbly line through points, each nudged by up to `jit` units. closed: false for a plain line.
+  function hand(pts, { closed = true, jit = 4, seed = 1 } = {}) {
+    const r = wobbler(seed), q = pts.map(([x, y]) => [x + r() * jit * 2, y + r() * jit * 2]);
+    const n = q.length, at = i => q[closed ? (i + n) % n : Math.max(0, Math.min(n - 1, i))];
+    let d = 'M ' + pts2d([q[0]]);
+    for (let i = 0; i < (closed ? n : n - 1); i++) {
+      const a = at(i - 1), b = at(i), c = at(i + 1), e = at(i + 2);
+      d += ' C ' + pts2d([[b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6],
+        [c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6], c]).join(' ');
+    }
+    return P(closed ? d + ' Z' : d);
+  }
+  // Pointy shape with sharp corners and slightly bent "straight" sides, like a felt-tip line
+  function pointy(pts, { closed = true, bow = 6, seed = 1 } = {}) {
+    const r = wobbler(seed), n = pts.length;
+    let d = 'M ' + pts2d([pts[0]]);
+    for (let i = 0; i < (closed ? n : n - 1); i++) {
+      const a = pts[i], b = pts[(i + 1) % n], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, k = r() * 2 * bow / len;
+      d += ' Q ' + pts2d([[(a[0] + b[0]) / 2 - (b[1] - a[1]) * k, (a[1] + b[1]) / 2 + (b[0] - a[0]) * k], b]).join(' ');
+    }
+    return P(closed ? d + ' Z' : d);
+  }
+  // Thick wobbly tube along a curve (legs, tentacles, slug body). w = half-widths, one per point.
+  function band(pts, w, seed = 1) {
+    const n = pts.length, at = i => pts[Math.max(0, Math.min(n - 1, i))], c = [], ph = wobbler(seed)() * 20;
+    for (let i = 0; i < n - 1; i++) for (let s = 0; s < 12; s++) {
+      const t = s / 12;
+      c.push([...crPt(at(i - 1), at(i), at(i + 1), at(i + 2), t), w[i] + (w[i + 1] - w[i]) * t]);
+    }
+    c.push([...pts[n - 1], w[n - 1]]);
+    const L = [], R = [];
+    c.forEach(([x, y, hw], i) => {
+      const [px, py] = c[Math.max(0, i - 1)], [nx, ny] = c[Math.min(c.length - 1, i + 1)];
+      const len = Math.hypot(nx - px, ny - py) || 1, wob = 1 + .08 * Math.sin(i * .3 + ph);
+      const ox = -(ny - py) / len * hw, oy = (nx - px) / len * hw;
+      L.push([x + ox * wob, y + oy * wob]); R.push([x - ox / wob, y - oy / wob]);
+    });
+    return P('M ' + pts2d([...L, ...R.reverse()]).join(' L ') + ' Z');
+  }
+  // Puffy cloud outline with n bumps; also returns the dips between bumps
+  function puffy(cx, cy, rx, ry, n, seed) {
+    const r = wobbler(seed), a = [];
+    for (let i = 0; i < n; i++) a.push(-Math.PI / 2 + (i + r() * .45) * TAU / n);
+    const pt = (t, k) => [cx + rx * k * Math.cos(t), cy + ry * k * Math.sin(t)];
+    let d = 'M ' + pts2d([pt(a[0], 1)]);
+    for (let i = 0; i < n; i++) {
+      const t0 = a[i], t1 = i + 1 < n ? a[i + 1] : a[0] + TAU, dt = t1 - t0, k = 1.5 + r() * .35;
+      d += ' C ' + pts2d([pt(t0 + dt * .04, k), pt(t1 - dt * .04, k), pt(t1, 1)]).join(' ');
+    }
+    return { path: P(d + ' Z'), dips: a.map(t => pt(t, 1)) };
+  }
+  // Loose spiral scribble: an open line, so the ball around it stays one colouring area
+  function spiral(x, y, r, turns = 2, a0 = 0) {
+    const ps = [], m = Math.round(turns * 28);
+    for (let i = 0; i <= m; i++) {
+      const t = i / m, a = a0 + t * turns * TAU, rr = r * (.1 + .6 * t);
+      ps.push([x + rr * Math.cos(a), y + rr * Math.sin(a) * .9]);
+    }
+    return P('M ' + pts2d(ps).join(' L '));
+  }
+  // Ball on the end of a line, with a spiral scribbled inside
+  const spiralBall = (h, x, y, rx, ry = rx, rot = 0) => {
+    h.sh(ell(x, y, rx, ry, rot)); h.line(spiral(x, y, Math.min(rx, ry), Math.min(rx, ry) < 30 ? 1.5 : 2, rot));
+  };
+  // Round eye with a small black pupil
+  const mEye = (h, x, y, rx, ry = rx) => { h.sh(ell(x, y, rx, ry)); h.dark(circ(x + rx * .15, y + ry * .15, Math.min(rx, ry) * .32)); };
+
+  // --- The six monsters. Things drawn first sit behind (arms start under the body). ---
+  const MONSTRES = {
+    // 1. Puffy cloud with an ear curl, W teeth, two arms, a foot and three little toes
+    cloud(h) {
+      const { sh, line } = h;
+      line(hand([[130, 400], [62, 326], [30, 372], [36, 440]], { closed: false, seed: 3 }));   // left arm
+      sh(circ(40, 472, 34));                                                                   // left hand
+      line(hand([[470, 330], [546, 306], [574, 345], [568, 400]], { closed: false, seed: 4 })); // right arm
+      sh(circ(566, 422, 22));                                                                  // small loop hand
+      sh(circ(462, 172, 40)); line(spiral(466, 166, 34, 1.4, 2));                              // ear curl
+      sh(circ(190, 600, 52)); line(spiral(186, 614, 40, 1.8, 3));                              // foot
+      [[288, 586], [338, 594], [388, 584]].forEach(([x, y], i) => sh(ell(x, y, 21, 27, (i - 1) * .2))); // toes
+      const body = puffy(300, 360, 172, 172, 9, 7);
+      sh(body.path);
+      [0, 3, 6].forEach(i => {                                                                 // little inward curls
+        const [x, y] = body.dips[i], dx = (300 - x) * .13, dy = (360 - y) * .13;
+        line(`M ${f1(x)} ${f1(y)} q ${f1(dx * .4 - dy * .5)} ${f1(dy * .4 + dx * .5)} ${f1(dx)} ${f1(dy)}`);
+      });
+      line(hand([[318, 560], [306, 528], [322, 510], [336, 524]], { closed: false, seed: 9 })); // curl near the bottom
+      mEye(h, 268, 262, 17, 21); mEye(h, 334, 266, 17, 21);
+      line(pointy([[226, 345], [248, 400], [272, 352], [298, 408], [324, 352], [350, 402], [374, 346]], { closed: false, bow: 3, seed: 5 })); // W mouth
+    },
+
+    // 2. Tall wiggly stick with twig hands, two legs and a loop between them
+    wiggly(h) {
+      const { sh, line, union, dark } = h;
+      line(hand([[300, 350], [200, 335], [92, 318]], { closed: false, seed: 11 }));            // left arm
+      line('M 92 318 L 56 296 M 92 318 L 58 344 M 122 322 L 112 294');                         // left twig hand
+      line(hand([[300, 365], [410, 348], [520, 330]], { closed: false, seed: 12 }));           // right arm
+      line('M 520 330 L 556 310 M 520 330 L 554 352 M 488 336 L 482 306');                     // right twig hand
+      line('M 300 586 Q 292 640 302 680');                                                     // string of the loop
+      sh(circ(302, 702, 22));                                                                  // loop between the legs
+      // body: two wavy edges that zig-zag down together
+      const cx = y => 300 + 34 * Math.sin((y - 150) / 450 * 3.2 * Math.PI);
+      const Ls = [], Rs = [];
+      for (let y = 140; y <= 565; y += 5) {
+        Ls.push([cx(y) - 31 + 8 * Math.sin(y / 17), y]);
+        Rs.push([cx(y) + 31 + 8 * Math.sin(y / 19 + 1.3), y]);
+      }
+      const bot = [];
+      for (let a = 0; a <= Math.PI; a += Math.PI / 10) bot.push([cx(565) + 26 * Math.cos(a), 565 + 14 * Math.sin(a)]);
+      const body = P('M ' + pts2d([...Ls, ...bot.reverse().slice(1, -1), ...Rs.reverse()].reverse()).join(' L ') + ' Z');
+      const legL = band([[cx(530) - 8, 530], [264, 618], [250, 668], [222, 706], [204, 736]], [8, 17, 16, 15, 15], 13);
+      const legR = band([[cx(530) + 8, 530], [338, 618], [346, 668], [378, 704], [396, 736]], [8, 17, 16, 15, 15], 14);
+      union([body, legL, legR]);
+      sh(circ(200, 750, 20)); sh(circ(400, 750, 20));                                          // tiny feet
+      sh(hand([[230, 118], [262, 78], [320, 72], [370, 96], [372, 140], [330, 166], [262, 162]], { seed: 15 })); // head
+      dark(circ(283, 112, 6)); dark(circ(318, 110, 6));                                        // dot eyes
+    },
+
+    // 3. Smiley lemon blob with a spiral antenna and a tail
+    smiley(h) {
+      const { sh, line } = h;
+      line(hand([[440, 420], [492, 360], [478, 280], [500, 200], [506, 172]], { closed: false, seed: 21 })); // antenna
+      spiralBall(h, 508, 150, 30, 33, .3);
+      line(hand([[330, 500], [322, 570], [290, 626], [232, 642]], { closed: false, seed: 22 })); // tail
+      sh(ell(200, 620, 36, 28, -.4));
+      sh(hand([[205, 270], [270, 205], [350, 205], [410, 270], [462, 360], [478, 455], [400, 515], [300, 525], [210, 480], [170, 380]], { seed: 23, jit: 6 }));
+      mEye(h, 268, 318, 20, 22); mEye(h, 356, 322, 20, 22);
+      line(hand([[250, 400], [285, 452], [345, 458], [384, 410]], { closed: false, seed: 24, jit: 2 })); // smile
+    },
+
+    // 4. Big ghost blob: three eyes, a long tentacle with a spiral ball, and a floating eye
+    ghost(h) {
+      const { sh, line } = h;
+      sh(band([[230, 470], [140, 520], [62, 500], [38, 410], [50, 290], [80, 200], [96, 150]], [24, 22, 20, 18, 16, 14, 13], 31)); // tentacle
+      spiralBall(h, 92, 115, 46, 44, 1);
+      sh(hand([
+        [262, 228], [292, 192], [338, 200], [366, 244], [408, 270], [428, 268],               // head and shoulder
+        [438, 200], [426, 148], [446, 118], [484, 122], [502, 170], [506, 260], [500, 350],    // tall finger lobe
+        [470, 430], [430, 510], [370, 590], [300, 660], [220, 676], [172, 632],               // right side and bottom
+        [190, 560], [236, 508], [212, 488], [192, 452], [228, 420], [258, 404], [246, 376],   // wide lower lobe, left bump
+        [210, 362], [200, 322], [226, 300], [256, 300]                                         // small bump top left
+      ], { seed: 33, jit: 3 }));
+      sh(ell(292, 330, 24, 32, -.15));                                                         // big eye
+      mEye(h, 352, 296, 18, 18); mEye(h, 356, 350, 18, 18);                                    // two small eyes
+      sh(P('M 512 182 Q 550 140 588 170 Q 552 214 512 182 Z')); line(spiral(550, 176, 20, 1.4)); // floating eye
+    },
+
+    // 5. Pointy bird-fox: tall ear, wing, beak, antenna, and a tail with a spiral foot
+    birdfox(h) {
+      const { sh, line, clipped } = h;
+      line(hand([[330, 500], [290, 580], [180, 616], [70, 645], [130, 700], [178, 716]], { closed: false, seed: 41 })); // tail
+      spiralBall(h, 205, 722, 34, 25, .3);
+      line(hand([[404, 320], [404, 200], [399, 80]], { closed: false, seed: 42, jit: 3 }));    // antenna
+      sh(ell(396, 58, 32, 23, -.1));                                                           // antenna loop
+      sh(pointy([[256, 170], [296, 140], [334, 226], [372, 300], [352, 378], [312, 298]], { seed: 43 })); // ear
+      sh(pointy([[158, 344], [292, 314], [356, 362], [360, 402], [246, 392]], { seed: 44 }));  // wing
+      sh(pointy([[180, 500], [282, 430], [356, 390], [410, 362], [416, 486], [312, 520]], { seed: 45 })); // body
+      const head = pointy([[346, 302], [424, 276], [462, 326], [500, 452], [452, 414], [404, 380], [342, 390]], { seed: 46 });
+      sh(head);
+      clipped(head, 'M 392 372 Q 430 380 462 410');                                            // beak line
+      mEye(h, 404, 324, 17, 18);
+      spiralBall(h, 300, 466, 30, 28);
+    },
+
+    // 6. Hook slug: C-shaped body, dotty face, two antennae, a feather and a spiral
+    slug(h) {
+      const { sh, line, dark } = h;
+      line(hand([[200, 330], [140, 316], [96, 306]], { closed: false, seed: 51 }));            // line to the feather
+      sh(pointy([[18, 300], [52, 278], [100, 304], [58, 324]], { seed: 52, bow: 5 }));          // feather
+      line(hand([[215, 500], [160, 550], [100, 600]], { closed: false, seed: 53 }));           // line to the spiral
+      spiralBall(h, 78, 622, 32, 28, .4);
+      line(hand([[400, 500], [440, 430], [472, 382]], { closed: false, seed: 54 }));           // antennae
+      line(hand([[500, 470], [540, 390], [560, 330]], { closed: false, seed: 55 }));
+      sh(circ(480, 364, 20)); sh(circ(566, 312, 20));
+      sh(band([[456, 214], [330, 214], [228, 260], [170, 360], [184, 470], [262, 545], [380, 560], [480, 512], [530, 446], [548, 420]],
+        [44, 50, 56, 60, 62, 60, 54, 40, 18, 3], 56));
+      sh(hand([[384, 214], [426, 160], [496, 152], [534, 194], [516, 250], [440, 272], [396, 254]], { seed: 57 })); // head
+      dark(circ(446, 196, 6)); dark(circ(482, 190, 6)); dark(ell(466, 226, 8, 6));             // three dots: eyes and mouth
+    },
+  };
+
   // ================= Catalogue (add new sets here) =================
   const CATALOG = [
+    { id: 'monstres', name: '👾 Monstres', items: [
+      { id: 'o-cloud',   name: MONSTER_NAMES.cloud,   draw: MONSTRES.cloud },
+      { id: 'o-wiggly',  name: MONSTER_NAMES.wiggly,  draw: MONSTRES.wiggly },
+      { id: 'o-smiley',  name: MONSTER_NAMES.smiley,  draw: MONSTRES.smiley },
+      { id: 'o-ghost',   name: MONSTER_NAMES.ghost,   draw: MONSTRES.ghost },
+      { id: 'o-birdfox', name: MONSTER_NAMES.birdfox, draw: MONSTRES.birdfox },
+      { id: 'o-slug',    name: MONSTER_NAMES.slug,    draw: MONSTRES.slug },
+    ]},
     { id: 'princesses', name: '👑 Princesses', items: [
       { id: 'p-star',   name: 'Star Princess',   draw: princess({ hair: 'long',  dress: 'scallop', acc: 'wand',    bg: 'castle' }) },
       { id: 'p-garden', name: 'Garden Princess', draw: princess({ hair: 'curly', dress: 'tiers',   acc: 'flower',  bg: 'garden' }) },
@@ -2060,7 +2266,7 @@
   // To add an activity: add a line here. "cover" is the picture shown on its card.
   const ACTIVITIES = [
     { id: 'colour', name: '🎨 Colouring', cover: 'p-star',
-      sets: ['princesses', 'creatures', 'family', 'vehicles', 'pets', 'ocean', 'farm', 'dino', 'robots', 'architecture'] },
+      sets: ['monstres', 'princesses', 'creatures', 'family', 'vehicles', 'pets', 'ocean', 'farm', 'dino', 'robots', 'architecture'] },
     { id: 'write', name: '✏️ Writing', cover: 'w-frida',
       sets: ['words', 'abc', 'cursive'] },
   ];
