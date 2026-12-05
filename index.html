@@ -18,10 +18,16 @@
     box-shadow:0 6px 24px rgba(120,60,100,.15); overflow:hidden; }
   .stage canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
   #lines { pointer-events:none; }
-  .palette { display:grid; grid-template-columns:repeat(8, 36px); justify-content:center; gap:8px; max-width:600px; }
-  .sw { width:36px; height:36px; border-radius:50%; border:3px solid #fff; padding:0; cursor:pointer;
+  .palette { --sw:min(42px, calc((100vw - 80px) / var(--cols, 8))); display:grid; grid-template-columns:repeat(var(--cols, 8), var(--sw));
+    justify-content:center; gap:8px; max-width:600px; }
+  .sw { width:var(--sw); height:var(--sw); border-radius:50%; border:3px solid #fff; padding:0; cursor:pointer;
     box-shadow:0 0 0 1px rgba(0,0,0,.18); transition:transform .1s; }
+  .sw.light { box-shadow:0 0 0 2px rgba(0,0,0,.45); }   /* cream, yellow...: a darker ring so they show on white */
   .sw.on { box-shadow:0 0 0 3px var(--ink); transform:scale(1.12); }
+  .palpick { display:flex; gap:8px; flex:none; }
+  .pp { width:44px; height:44px; border-radius:50%; border:3px solid #fff; padding:0; cursor:pointer;
+    box-shadow:0 1px 4px rgba(0,0,0,.25); }
+  .pp.on { box-shadow:0 0 0 3px var(--ink); }
   .tools { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; max-width:600px; }
   button.t { font:inherit; font-size:.92rem; padding:9px 14px; border-radius:999px; border:none; min-height:40px;
     background:#fff; color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,.12); cursor:pointer; }
@@ -84,6 +90,7 @@
   <div class="bar">
     <button class="t back" data-back>⬅ Back</button>
     <h1 id="title"></h1>
+    <div class="palpick" id="palPick"></div>
   </div>
 
   <div class="stage">
@@ -123,6 +130,16 @@
     ['Green','#2e8b3e'], ['Turquoise','#26c6da'], ['Sky blue','#64b5f6'], ['Blue','#1e5bc6'],
     ['Purple','#8e44ad'], ['Pink','#f48fb1'], ['Peach','#ffd2b0'], ['Tan','#d9ad74'],
     ['Brown','#8d5a3b'], ['Light grey','#cfd3d8'], ['Dark grey','#7d838b'], ['Black','#26232a']
+  ];
+
+  // Colour palettes Frida can switch between (the round buttons at the top of the colouring screen).
+  // To add an artist: copy a line, give it a new id, a name and its colours as [name, hex].
+  const PALETTES = [
+    { id: 'classic', name: 'Classic', colors: COLORS },
+    { id: 'miro', name: 'Miró', colors: [
+      ['Miró Red','#D7262B'], ['Miró Blue','#1F4FA3'], ['Miró Yellow','#F7C518'], ['Miró Green','#2E8B3E'],
+      ['Miró Orange','#EE7623'], ['Miró Black','#111111'], ['Dream Blue','#3A7BD5'], ['Ochre','#C9A24B'],
+      ['Earth Brown','#7A4E2D'], ['Cream','#F3ECDD'] ] },
   ];
 
   // ================= Shape builders =================
@@ -2429,12 +2446,28 @@
   colorC.addEventListener('pointercancel', stop);
 
   // ================= Controls =================
-  const pal = document.getElementById('palette');
-  COLORS.forEach(([name, hex], i) => {
-    const b = document.createElement('button');
-    b.className = 'sw' + (i === 0 ? ' on' : ''); b.style.background = hex; b.title = name; b.setAttribute('aria-label', name);
-    b.onclick = () => { color = hex; setErase(false); pal.querySelectorAll('.sw').forEach(s => s.classList.remove('on')); b.classList.add('on'); };
-    pal.appendChild(b);
+  const pal = document.getElementById('palette'), palPick = document.getElementById('palPick');
+  const isLight = hex => { const [r, g, b] = hexRgb(hex); return 0.299 * r + 0.587 * g + 0.114 * b > 185; };
+  function showPalette(p) {
+    pal.innerHTML = '';
+    pal.style.setProperty('--cols', p.colors.length > 10 ? 8 : Math.ceil(p.colors.length / 2));
+    p.colors.forEach(([name, hex], i) => {
+      const b = document.createElement('button');
+      b.className = 'sw' + (isLight(hex) ? ' light' : '') + (i === 0 ? ' on' : '');
+      b.style.background = hex; b.title = name; b.setAttribute('aria-label', name);
+      b.onclick = () => { color = hex; setErase(false); pal.querySelectorAll('.sw').forEach(s => s.classList.remove('on')); b.classList.add('on'); };
+      pal.appendChild(b);
+    });
+    color = p.colors[0][1];
+    palPick.querySelectorAll('.pp').forEach(b => b.classList.toggle('on', b.dataset.id === p.id));
+    try { localStorage.setItem('cb-palette', p.id); } catch (_) {}
+  }
+  PALETTES.forEach(p => {
+    const b = document.createElement('button'), c = p.colors.slice(0, 4).map(x => x[1]);
+    b.className = 'pp'; b.dataset.id = p.id; b.title = p.name; b.setAttribute('aria-label', p.name + ' colours');
+    b.style.background = `conic-gradient(${c[0]} 0 25%, ${c[1]} 0 50%, ${c[2]} 0 75%, ${c[3]} 0)`;   // a little pie of its colours
+    b.onclick = () => showPalette(p);
+    palPick.appendChild(b);
   });
   const fillBtn = document.getElementById('fillBtn'), brushBtn = document.getElementById('brushBtn');
   const eraseBtn = document.getElementById('eraseBtn'); sizes = document.getElementById('sizes');
@@ -2443,6 +2476,8 @@
   fillBtn.onclick = () => setMode('fill');
   brushBtn.onclick = () => setMode('brush');
   eraseBtn.onclick = () => setErase(!erasing);
+  let savedPal = null; try { savedPal = localStorage.getItem('cb-palette'); } catch (_) {}
+  showPalette(PALETTES.find(p => p.id === savedPal) || PALETTES[0]);
   [[8, 8], [18, 14], [34, 22]].forEach(([s, px], i) => {
     const b = document.createElement('button');
     b.className = 'dot' + (i === 1 ? ' on' : '');
