@@ -13,29 +13,51 @@
     font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif; }
   body { display:flex; flex-direction:column; align-items:center; padding:12px; gap:10px; min-height:100vh; }
   h1 { font-size:1.2rem; margin:0; }
-  .stage { position:relative; width:min(100%, 600px, max(300px, calc((100svh - 220px) * .75)));
+  .stage { position:relative; width:min(100%, 600px, max(300px, calc((100svh - 260px) * .75)));
     aspect-ratio:3/4; background:#fff; border-radius:18px;
     box-shadow:0 6px 24px rgba(120,60,100,.15); overflow:hidden; }
   .stage canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
   #lines { pointer-events:none; }
-  .palette { --sw:min(42px, calc((100vw - 80px) / var(--cols, 8))); display:grid; grid-template-columns:repeat(var(--cols, 8), var(--sw));
-    justify-content:center; gap:8px; max-width:600px; }
+  /* Controls under the picture: one row (palette button, tools, sizes), then the colours */
+  .row { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px 12px; width:min(100%, 600px); }
+  .chooser { flex:none; display:flex; gap:6px; padding:5px; background:var(--soft); border-radius:16px; }
+  .palbtn { display:flex; align-items:center; gap:7px; min-height:48px; padding:6px 12px 6px 7px; border:none; border-radius:999px;
+    background:#fff; color:var(--ink); font:inherit; font-weight:700; font-size:1rem; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,.18); }
+  .pie { display:block; width:34px; height:34px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.25); }
+  .palette { --sw:40px; width:min(100%, 600px); display:grid; grid-template-columns:repeat(var(--cols, 8), var(--sw));
+    justify-content:center; gap:6px; }
   .sw { width:var(--sw); height:var(--sw); border-radius:50%; border:3px solid #fff; padding:0; cursor:pointer;
     box-shadow:0 0 0 1px rgba(0,0,0,.18); transition:transform .1s; }
   .sw.light { box-shadow:0 0 0 2px rgba(0,0,0,.45); }   /* cream, yellow...: a darker ring so they show on white */
   .sw.on { box-shadow:0 0 0 3px var(--ink); transform:scale(1.12); }
-  .palpick { display:flex; gap:8px; flex:none; }
-  .pp { width:44px; height:44px; border-radius:50%; border:3px solid #fff; padding:0; cursor:pointer;
-    box-shadow:0 1px 4px rgba(0,0,0,.25); }
-  .pp.on { box-shadow:0 0 0 3px var(--ink); }
+  /* The palette picker pop-up: one card per artist, with the name and all its colours */
+  .palcard { display:block; width:100%; margin:8px 0 0; padding:10px 12px; border:none; border-radius:14px; cursor:pointer;
+    background:#fff; color:var(--ink); font:inherit; text-align:left; box-shadow:0 1px 4px rgba(0,0,0,.18); }
+  .palcard.on { box-shadow:0 0 0 3px var(--ink); }
+  .palcard b { display:block; font-family:'KidRound', ui-rounded, sans-serif; font-size:1.4rem; margin-bottom:6px; }
+  .palcard span { display:flex; flex-wrap:wrap; gap:4px; }
+  .palcard span i { width:22px; height:22px; border-radius:50%; box-shadow:0 0 0 1px rgba(0,0,0,.2); }
+  .cardhead { display:flex; align-items:center; justify-content:space-between; }
+  .cardhead h2 { margin:0; font-size:1.3rem; }
+  #palBox .card { max-height:90svh; overflow:auto; }
+  .tool { position:relative; width:46px; height:46px; border-radius:14px; border:none; padding:0; cursor:pointer;
+    background:#fff; font-size:1.5rem; line-height:1; box-shadow:0 1px 4px rgba(0,0,0,.12); }
+  .tool.on { box-shadow:0 0 0 3px var(--ink); }
+  .tool .cur { position:absolute; right:-4px; bottom:-4px; width:18px; height:18px; border-radius:50%;
+    background:#e53935; border:2px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.3); }   /* shows the current colour */
   .tools { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; max-width:600px; }
   button.t { font:inherit; font-size:.92rem; padding:9px 14px; border-radius:999px; border:none; min-height:40px;
     background:#fff; color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,.12); cursor:pointer; }
   button.t.on { background:var(--ink); color:#fff; }
   button.big { background:var(--ink); color:#fff; font-weight:700; }
-  .sizes { display:none; gap:6px; align-items:center; }
-  .sizes.show { display:flex; }
-  .dot { width:38px; height:38px; border-radius:50%; border:none; background:#fff; cursor:pointer;
+  /* Brush sizes: three dots on wide screens, one button that cycles thin → medium → thick on phones.
+     Hidden (but keeping their space) while Fill is the tool, so the row doesn't jump. */
+  .sizes { display:flex; gap:6px; align-items:center; }
+  .sizes, .cyc { visibility:hidden; }
+  .sizes.show, .cyc.show { visibility:visible; }
+  @media (max-width:520px) { .sizes { display:none; } }
+  @media (min-width:521px) { .dot.cyc { display:none; } }
+  .dot { width:44px; height:44px; border-radius:50%; border:none; background:#fff; cursor:pointer;
     box-shadow:0 1px 4px rgba(0,0,0,.12); display:grid; place-items:center; padding:0; }
   .dot i { display:block; border-radius:50%; background:var(--ink); }
   .dot.on { box-shadow:0 0 0 3px var(--ink); }
@@ -52,6 +74,9 @@
   .screen.on { display:flex; }
   .bar { display:flex; align-items:center; gap:12px; width:min(100%, 600px); }
   .bar h1 { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  /* Undo / Start over / Save: round icon buttons at the top right of the colouring screen */
+  .acts { display:flex; gap:6px; flex:none; }
+  .acts button.t { min-width:44px; min-height:44px; padding:8px 10px; font-size:1.1rem; }
   button.back { min-height:56px; min-width:56px; padding:12px 20px; font-size:1.15rem; font-weight:700;
     background:var(--ink); color:#fff; flex:none; }
   .grid.two { grid-template-columns:repeat(2, 1fr); width:min(100%, 640px); overflow:visible; padding:4px 0 18px; }
@@ -90,7 +115,11 @@
   <div class="bar">
     <button class="t back" data-back>⬅ Back</button>
     <h1 id="title"></h1>
-    <div class="palpick" id="palPick"></div>
+    <div class="acts">
+      <button class="t" id="undoBtn" title="Undo" aria-label="Undo">↩️</button>
+      <button class="t" id="clearBtn" title="Start over" aria-label="Start over">🗑️</button>
+      <button class="t" id="saveBtn" title="Save" aria-label="Save">💾</button>
+    </div>
   </div>
 
   <div class="stage">
@@ -98,17 +127,27 @@
     <canvas id="lines"></canvas>
   </div>
 
-  <div class="palette" id="palette"></div>
-
-  <div class="tools">
-    <button class="t on" id="fillBtn">🪣 Fill</button>
-    <button class="t" id="brushBtn">🖌️ Brush</button>
+  <!-- Control row: palette button (opens the picker), tools, brush sizes -->
+  <div class="row">
+    <button class="palbtn" id="palBtn" title="Choose colours" aria-label="Choose colours"><i class="pie" id="palPie"></i><span id="palName"></span></button>
+    <div class="chooser">
+      <button class="tool on" id="fillBtn" title="Fill" aria-label="Fill">🪣<i class="cur"></i></button>
+      <button class="tool" id="brushBtn" title="Brush" aria-label="Brush">🖌️<i class="cur"></i></button>
+      <button class="tool" id="eraseBtn" title="Eraser" aria-label="Eraser">🧽</button>
+    </div>
     <div class="sizes" id="sizes"></div>
-    <button class="t" id="eraseBtn">🧽 Eraser</button>
-    <button class="t" id="undoBtn">↩️ Undo</button>
-    <button class="t" id="clearBtn">🗑️ Start over</button>
-    <button class="t" id="saveBtn">💾 Save</button>
+    <button class="dot cyc" id="sizeCycle"></button>
   </div>
+
+  <!-- The chosen palette's colours, full width -->
+  <div class="palette" id="palette"></div>
+  </div>
+
+  <div class="overlay" id="palBox">
+    <div class="card">
+      <div class="cardhead"><h2>Choose colours</h2><button class="t" id="closePal" aria-label="Close">✕</button></div>
+      <div id="palList"></div>
+    </div>
   </div>
 
   <div class="overlay" id="saveBox">
@@ -2390,10 +2429,11 @@
   }
 
   let setMode, sizes;
-  let mode = 'fill', color = COLORS[0][1], erasing = false, size = 18;
+  let mode = 'fill', size = 18;   // mode: 'fill', 'brush' or 'erase'
+  const toolColor = { fill: COLORS[0][1], brush: COLORS[0][1] };   // Fill and Brush each keep their own colour
   const pushUndo = () => { undo.push(cctx.getImageData(0, 0, CW, CH)); if (undo.length > 8) undo.shift(); };
   const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const paint = () => erasing ? '#ffffff' : color;
+  const paint = () => mode === 'erase' ? '#ffffff' : toolColor[mode];
 
   function fillRegion(m) {
     const [r, g, b] = hexRgb(paint());
@@ -2446,52 +2486,95 @@
   colorC.addEventListener('pointercancel', stop);
 
   // ================= Controls =================
-  const pal = document.getElementById('palette'), palPick = document.getElementById('palPick');
+  const pal = document.getElementById('palette'), palBox = document.getElementById('palBox'), palList = document.getElementById('palList');
+  const pie = p => { const c = p.colors.slice(0, 4).map(x => x[1]); return `conic-gradient(${c[0]} 0 25%, ${c[1]} 0 50%, ${c[2]} 0 75%, ${c[3]} 0)`; };
+  // Picking a colour while the eraser is on goes back to the last painting tool (fill or brush).
+  // A colour goes to the active tool only. With the eraser on, it goes to the last painting tool, which comes back.
+  const setColor = hex => { if (mode === 'erase') setMode(lastPaint); toolColor[mode] = hex; showColors(); };
+  // Show each tool's colour in its dot, and ring the swatch of the active tool's colour.
+  function showColors() {
+    fillBtn.querySelector('.cur').style.background = toolColor.fill;
+    brushBtn.querySelector('.cur').style.background = toolColor.brush;
+    const hex = mode === 'erase' ? null : toolColor[mode];
+    pal.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', s.dataset.hex === hex));
+  }
+  // Spread the swatches over as few rows as possible, the same number in each row (e.g. Miró: 5 + 5),
+  // keeping each swatch between 36 and 42px wide so it stays easy to tap.
+  function fitSwatches() {
+    const n = pal.children.length, w = pal.clientWidth, gap = 6;
+    if (!n || !w) return;
+    for (let rows = 1; ; rows++) {
+      const cols = Math.ceil(n / rows), sw = (w - (cols - 1) * gap) / cols;
+      if (sw >= 36 || cols === 1) { pal.style.setProperty('--cols', cols); pal.style.setProperty('--sw', Math.min(42, Math.floor(sw)) + 'px'); return; }
+    }
+  }
+  new ResizeObserver(fitSwatches).observe(pal);   // also runs when the colouring screen appears
   const isLight = hex => { const [r, g, b] = hexRgb(hex); return 0.299 * r + 0.587 * g + 0.114 * b > 185; };
   function showPalette(p) {
     pal.innerHTML = '';
-    pal.style.setProperty('--cols', p.colors.length > 10 ? 8 : Math.ceil(p.colors.length / 2));
-    p.colors.forEach(([name, hex], i) => {
+    p.colors.forEach(([name, hex]) => {
       const b = document.createElement('button');
-      b.className = 'sw' + (isLight(hex) ? ' light' : '') + (i === 0 ? ' on' : '');
+      b.className = 'sw' + (isLight(hex) ? ' light' : ''); b.dataset.hex = hex;
       b.style.background = hex; b.title = name; b.setAttribute('aria-label', name);
-      b.onclick = () => { color = hex; setErase(false); pal.querySelectorAll('.sw').forEach(s => s.classList.remove('on')); b.classList.add('on'); };
+      b.onclick = () => setColor(hex);
       pal.appendChild(b);
     });
-    color = p.colors[0][1];
-    palPick.querySelectorAll('.pp').forEach(b => b.classList.toggle('on', b.dataset.id === p.id));
+    showColors();   // switching palette keeps each tool's colour
+    fitSwatches();
+    document.getElementById('palPie').style.background = pie(p);
+    document.getElementById('palName').textContent = p.name;
+    palList.querySelectorAll('.palcard').forEach(b => b.classList.toggle('on', b.dataset.id === p.id));
     try { localStorage.setItem('cb-palette', p.id); } catch (_) {}
   }
+  // The picker pop-up: one card per palette. Tapping a card picks it and closes the pop-up.
   PALETTES.forEach(p => {
-    const b = document.createElement('button'), c = p.colors.slice(0, 4).map(x => x[1]);
-    b.className = 'pp'; b.dataset.id = p.id; b.title = p.name; b.setAttribute('aria-label', p.name + ' colours');
-    b.style.background = `conic-gradient(${c[0]} 0 25%, ${c[1]} 0 50%, ${c[2]} 0 75%, ${c[3]} 0)`;   // a little pie of its colours
-    b.onclick = () => showPalette(p);
-    palPick.appendChild(b);
+    const b = document.createElement('button');
+    b.className = 'palcard'; b.dataset.id = p.id;
+    b.innerHTML = `<b>${p.name}</b><span>${p.colors.map(c => `<i style="background:${c[1]}"></i>`).join('')}</span>`;
+    b.onclick = () => { showPalette(p); palBox.classList.remove('show'); };
+    palList.appendChild(b);
   });
+  document.getElementById('palBtn').onclick = () => palBox.classList.add('show');
+  document.getElementById('closePal').onclick = () => palBox.classList.remove('show');
+  palBox.onclick = e => { if (e.target === palBox) palBox.classList.remove('show'); };   // tap outside the card closes it too
   const fillBtn = document.getElementById('fillBtn'), brushBtn = document.getElementById('brushBtn');
   const eraseBtn = document.getElementById('eraseBtn'); sizes = document.getElementById('sizes');
-  setMode = m => { mode = m; fillBtn.classList.toggle('on', m === 'fill'); brushBtn.classList.toggle('on', m === 'brush'); sizes.classList.toggle('show', m === 'brush'); };
-  const setErase = v => { erasing = v; eraseBtn.classList.toggle('on', v); };
+  const sizeCycle = document.getElementById('sizeCycle');
+  let lastPaint = 'fill';
+  setMode = m => {
+    mode = m; if (m !== 'erase') lastPaint = m;
+    fillBtn.classList.toggle('on', m === 'fill'); brushBtn.classList.toggle('on', m === 'brush'); eraseBtn.classList.toggle('on', m === 'erase');
+    sizes.classList.toggle('show', m !== 'fill'); sizeCycle.classList.toggle('show', m !== 'fill');   // brush and eraser both use the sizes
+    showColors();
+  };
   fillBtn.onclick = () => setMode('fill');
   brushBtn.onclick = () => setMode('brush');
-  eraseBtn.onclick = () => setErase(!erasing);
+  eraseBtn.onclick = () => setMode('erase');
   let savedPal = null; try { savedPal = localStorage.getItem('cb-palette'); } catch (_) {}
   showPalette(PALETTES.find(p => p.id === savedPal) || PALETTES[0]);
-  [[8, 8], [18, 14], [34, 22]].forEach(([s, px], i) => {
+  const SIZES = [[8, 8, 'Thin'], [18, 14, 'Medium'], [34, 22, 'Thick']];   // [brush size, dot size on the button, name]
+  let sizeIx = 1;
+  const setSize = i => {
+    sizeIx = i; size = SIZES[i][0];
+    sizes.querySelectorAll('.dot').forEach((d, j) => d.classList.toggle('on', j === i));
+    sizeCycle.innerHTML = `<i style="width:${SIZES[i][1]}px;height:${SIZES[i][1]}px"></i>`;
+    sizeCycle.setAttribute('aria-label', SIZES[i][2] + ' (tap to change)'); sizeCycle.title = SIZES[i][2];
+  };
+  SIZES.forEach(([, px, name], i) => {
     const b = document.createElement('button');
-    b.className = 'dot' + (i === 1 ? ' on' : '');
-    b.innerHTML = `<i style="width:${px}px;height:${px}px"></i>`;
-    b.setAttribute('aria-label', ['Thin', 'Medium', 'Thick'][i] + ' brush');
-    b.onclick = () => { size = s; sizes.querySelectorAll('.dot').forEach(d => d.classList.remove('on')); b.classList.add('on'); };
+    b.className = 'dot'; b.innerHTML = `<i style="width:${px}px;height:${px}px"></i>`;
+    b.setAttribute('aria-label', name); b.title = name;
+    b.onclick = () => setSize(i);
     sizes.appendChild(b);
   });
+  sizeCycle.onclick = () => setSize((sizeIx + 1) % SIZES.length);   // phone: one button, thin → medium → thick → thin
+  setSize(1);
   document.getElementById('undoBtn').onclick = () => { const img = undo.pop(); if (img) cctx.putImageData(img, 0, 0); };
   const clearBtn = document.getElementById('clearBtn');
   let armed = null;
   clearBtn.onclick = () => {
-    if (!armed) { clearBtn.textContent = '❗ Tap again'; armed = setTimeout(() => { clearBtn.textContent = '🗑️ Start over'; armed = null; }, 2000); return; }
-    clearTimeout(armed); armed = null; clearBtn.textContent = '🗑️ Start over';
+    if (!armed) { clearBtn.textContent = '❗ Tap again'; armed = setTimeout(() => { clearBtn.textContent = '🗑️'; armed = null; }, 2000); return; }
+    clearTimeout(armed); armed = null; clearBtn.textContent = '🗑️';
     pushUndo(); cctx.fillStyle = '#fff'; cctx.fillRect(0, 0, CW, CH);
   };
   document.getElementById('saveBtn').onclick = () => {
@@ -2548,6 +2631,7 @@
 
   async function show(st) {
     await fontsReady;
+    palBox.classList.remove('show');   // leaving a screen closes the palette picker
     const home = () => show({ scr: 'home' });   // used if something in st is not found
     document.querySelectorAll('.wordform').forEach(e => e.remove());
     if (st.scr === 'act') {
