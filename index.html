@@ -2191,6 +2191,185 @@
     },
   };
 
+  // ================= Insectes (Frida's own drawings) =================
+  // Copied from the sketches Frida and Papa drew, in assets/sketches/:
+  // "2 pap et tutu.jpg", "arc en pap.jpg", "pap et fleurs.jpg", "pap sur une fleur.jpg".
+  // Change the page names here, nowhere else.
+  const INSECT_NAMES = {
+    two: 'Deux papillons', tutu: 'Papillon en tutu', rainbow: 'Papillon arc-en-ciel',
+    sunny: 'Papillon, soleil et fleurs', perched: 'Papillon sur une fleur',
+  };
+
+  // --- Hand-drawn helpers for the butterflies (they reuse hand, pointy, spiral... from Monstres) ---
+  // Wobbly oval: centre, half-width, half-height, then optional tilt
+  const wob = (cx, cy, rx, ry, seed = 1, rot = 0, n = 10) => {
+    const c = Math.cos(rot), s = Math.sin(rot), ps = [];
+    for (let i = 0; i < n; i++) {
+      const a = i * TAU / n, x = rx * Math.cos(a), y = ry * Math.sin(a);
+      ps.push([cx + x * c - y * s, cy + x * s + y * c]);
+    }
+    return hand(ps, { seed, jit: Math.min(3, Math.min(rx, ry) * .1) });
+  };
+  // Wavy line from a to b through a middle point, open (antennae, stems)
+  const stroke3 = (h, a, m, b, seed) => h.line(hand([a, m, b], { closed: false, seed, jit: 2 }));
+  // Antenna tip: small oval, plain or with a scribble inside
+  const tip = (h, x, y, seed, scribble = false, rot = 0) => {
+    h.sh(wob(x, y, 17, 21, seed, rot, 8));
+    if (scribble) h.line(spiral(x, y, 15, 1.3, seed));
+  };
+  // Wobbly flower: petals around a spiral centre (petal size r, petals n)
+  const wflower = (h, x, y, r, n, seed, a0 = -Math.PI / 2) => {
+    const rnd = wobbler(seed);
+    for (let i = 0; i < n; i++) {
+      const a = a0 + i * TAU / n + rnd() * .3, d = r * 1.15;
+      h.sh(wob(x + d * Math.cos(a), y + d * Math.sin(a), r, r * .9, seed + i, a, 9));
+    }
+    h.sh(wob(x, y, r * .92, r * .88, seed + 9, 0, 9));
+    h.line(spiral(x, y, r * .6, 1.3, seed));
+  };
+  // Open spiral (wind swirl) that tells where its outer end is, so a line can join it
+  const swirl = (h, x, y, r, turns, a0) => {
+    h.line(spiral(x, y, r, turns, a0));
+    const a = a0 + turns * TAU; return [x + r * .7 * Math.cos(a), y + r * .7 * Math.sin(a) * .9];
+  };
+  // Shape with a bumpy edge: the shape and little circles merged into one outline
+  const bumpy = (h, shape, bumps, r) => h.union([shape, ...bumps.map(([x, y]) => circ(x, y, r))]);
+
+  const INSECTES = {
+    // 1. Two butterflies side by side (top half of "2 pap et tutu.jpg")
+    two(h) {
+      const { sh, line, dark, clipped } = h;
+      // Butterfly A (left, bigger): stripy body, long thin upper wing
+      stroke3(h, [118, 232], [108, 180], [100, 150], 101); stroke3(h, [150, 230], [160, 180], [166, 146], 102);
+      tip(h, 98, 130, 103); tip(h, 167, 126, 104);
+      sh(hand([[124, 468], [78, 452], [28, 468], [8, 525], [22, 592], [70, 628], [118, 612], [136, 545]], { seed: 105, jit: 3 })); // lower left wing
+      sh(heart(74, 480, 27)); sh(circ(38, 538, 17)); sh(circ(98, 548, 17)); sh(heart(62, 574, 26));
+      sh(wob(228, 470, 94, 36, 106, -.12));                                                    // long lower right wing
+      [[186, 476, 20], [224, 471, 19], [259, 466, 18], [290, 462, 17]].forEach(([x, y, r]) => sh(circ(x, y, r)));
+      sh(wob(140, 420, 125, 36, 107, -.04));                                                   // long thin upper wing
+      [62, 94, 190, 226].forEach(x => sh(circ(x, 420 - (x - 140) * .04, 17)));
+      sh(wob(150, 680, 28, 44, 108));                                                          // tail
+      const bodyA = band([[136, 335], [138, 368], [141, 400], [144, 480], [147, 560], [149, 645]], [9, 10, 22, 24, 23, 20], 109);
+      sh(bodyA);
+      for (let y = 398; y <= 625; y += 23) clipped(bodyA, `M 100 ${y + 3} L 190 ${y - 3}`);   // stripes
+      sh(wob(135, 285, 60, 58, 110));                                                          // head
+      line(spiral(112, 276, 12, 1.1, 1)); dark(ell(152, 274, 6, 8));                           // eyes: a curl and a dot
+      sh(wob(132, 316, 19, 16, 111, 0, 8));                                                    // round "o" mouth
+
+      // Butterfly B (right): capsule body, wings full of round spots
+      stroke3(h, [468, 205], [452, 160], [444, 136], 121); stroke3(h, [486, 206], [530, 152], [554, 128], 122);
+      tip(h, 442, 118, 123, true); tip(h, 560, 114, 124, true);
+      sh(wob(406, 440, 58, 70, 125, .2));                                                      // lower left wing
+      [[376, 446], [418, 450], [398, 486]].forEach(([x, y]) => sh(circ(x, y, 17)));
+      sh(wob(412, 352, 52, 58, 126, -.3));                                                     // upper left wing
+      [[394, 330], [432, 338], [408, 376]].forEach(([x, y]) => sh(circ(x, y, 17)));
+      sh(wob(538, 392, 64, 36, 127, -.45));                                                    // long right wing
+      [[538, 394], [571, 378]].forEach(([x, y]) => sh(circ(x, y, 17)));
+      sh(wob(540, 298, 42, 42, 128));                                                          // small round upper right wing
+      [[526, 288], [556, 310]].forEach(([x, y]) => sh(circ(x, y, 17)));
+      sh(wob(484, 618, 26, 20, 129));                                                          // tail
+      sh(hand([[452, 292], [470, 278], [496, 278], [514, 292], [518, 420], [516, 560], [506, 586], [482, 594], [458, 586], [448, 560], [446, 420]], { seed: 130, jit: 2 })); // capsule body
+      sh(wob(470, 236, 30, 40, 131, .25));                                                     // head
+      dark(circ(461, 222, 5)); dark(circ(482, 228, 5));                                        // dot eyes
+      line(spiral(468, 254, 12, 1.3, 2));                                                      // spiral mouth
+    },
+
+    // 2. Butterfly in a tutu (bottom of "2 pap et tutu.jpg")
+    tutu(h) {
+      const { sh, dark, clipped, line } = h;
+      const M = (x, y) => [(x - 640) * 1.6 + 24, (y - 515) * 1.6 + 50];   // photo → page
+      stroke3(h, M(745, 603), M(735, 580), M(726, 560), 201); stroke3(h, M(768, 600), M(776, 565), M(782, 535), 202);
+      tip(h, ...M(723, 545), 203, true); tip(h, ...M(784, 518), 204, true);
+      sh(wob(...M(710, 778), 82, 50, 205, .05));                                               // lower left wing
+      sh(wob(...M(695, 705), 90, 58, 206, .1));                                                // upper left wing
+      sh(hand([M(805, 712), M(870, 700), M(950, 692), M(983, 713), M(980, 758), M(932, 776), M(870, 782), M(812, 796)], { seed: 207 })); // flag wing
+      sh(wob(...M(788, 778), 68, 168, 208, -.2));                                              // body
+      // tutu: a skirt with a ruffled edge, and a rounded flap on the left
+      const skirt = hand([M(742, 858), M(790, 843), M(840, 826), M(876, 838), M(892, 875), M(876, 915), M(840, 935), M(800, 948), M(788, 966), M(748, 968), M(720, 938), M(720, 893)], { seed: 209 });
+      bumpy(h, skirt, [M(858, 828), M(884, 850), M(893, 885), M(880, 915), M(855, 933), M(828, 943), M(803, 952)], 15);
+      clipped(skirt, `M ${M(814, 822).join(' ')} Q ${M(778, 900).join(' ')} ${M(796, 990).join(' ')}`); // flap edge
+      [M(828, 868), M(856, 892), M(828, 912)].forEach(([x, y], i) => line(spiral(x, y, 22, .9, i * 2))); // frills
+      sh(wob(...M(757, 640), 62, 66, 210));                                                    // head
+      dark(circ(...M(744, 624), 7)); dark(circ(...M(770, 621), 7));                            // eyes
+      sh(wob(...M(758, 652), 26, 21, 211, 0, 8)); dark(ell(...M(758, 652), 12, 8));            // big "O" mouth with lips
+    },
+
+    // 3. Rainbow butterfly ("arc en pap.jpg")
+    rainbow(h) {
+      const { sh, line, dark } = h;
+      const cx = 300, cy = 680;
+      for (let i = 0; i <= 5; i++) {                                                           // 6 arcs make 5 bands
+        const rx = 296 - i * 26, ry = 525 - i * 26, ps = [];
+        for (let k = 0; k <= 12; k++) { const a = Math.PI + k * Math.PI / 12; ps.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a) + 30 * (k === 0 || k === 12)]); }
+        line(hand(ps, { closed: false, seed: 301 + i, jit: 2 }));
+      }
+      sh(puffy(88, 690, 80, 46, 6, 311).path); sh(puffy(512, 690, 80, 46, 6, 312).path);      // clouds hide the rainbow's ends
+      // butterfly flying left
+      stroke3(h, [196, 508], [184, 496], [174, 490], 321); stroke3(h, [194, 532], [182, 544], [172, 552], 322);
+      dark(circ(172, 489, 8)); dark(circ(170, 553, 8));                                        // antenna tips
+      bumpy(h, pointy([[256, 546], [252, 590], [296, 612], [352, 602], [420, 538], [344, 540]], { seed: 323, bow: 10 }),
+        [[270, 600], [298, 612], [327, 610]], 12);                                             // lower wing, bumps at the bottom
+      bumpy(h, pointy([[250, 508], [238, 446], [290, 402], [364, 410], [432, 512], [344, 504]], { seed: 324, bow: 12 }),
+        [[246, 440], [272, 414], [302, 402], [332, 404]], 12);                                 // upper wing, loops on top
+      sh(pointy([[226, 506], [276, 494], [344, 502], [438, 522], [344, 544], [276, 548], [226, 536]], { seed: 325, bow: 5 })); // body
+      sh(wob(212, 520, 30, 30, 326)); line(spiral(212, 520, 24, 1.8, 3));                      // head with a spiral
+    },
+
+    // 4. Butterfly, sun and flowers ("pap et fleurs.jpg")
+    sunny(h) {
+      const { sh, line } = h;
+      // sun: spiky ring of rays around an uneven round middle
+      const rays = [], n = 15, rnd = wobbler(401);
+      for (let i = 0; i < n * 2; i++) {
+        const a = -Math.PI + i * Math.PI / n, up = Math.max(0, Math.cos(a + Math.PI / 4));   // rays to the upper right are longer
+        const r = i % 2 ? 76 : 100 + 55 * up + rnd() * 30;
+        rays.push([150 + r * Math.cos(a), 170 + r * Math.sin(a)]);
+      }
+      sh(pointy(rays, { seed: 402, bow: 4 }));
+      sh(wob(150, 170, 62, 56, 403));
+      // wind: a flowing line, two swirls and a rounded puff with a curl
+      const e1 = swirl(h, 450, 238, 50, 2, 1), e2 = swirl(h, 516, 140, 66, 2.3, .48);
+      line(hand([[396, 300], [424, 290], e1], { closed: false, seed: 404 }));                  // from the wing to the first swirl
+      line(hand([e1, [494, 228], e2], { closed: false, seed: 405 }));              // on to the big swirl
+      sh(wob(540, 410, 42, 54, 406, .3)); line(spiral(540, 410, 22, 1.4, 2));
+      // butterfly flying to the left
+      stroke3(h, [152, 398], [124, 378], [94, 366], 411); stroke3(h, [152, 424], [124, 440], [94, 452], 412);
+      tip(h, 84, 362, 413, true); tip(h, 84, 458, 414, true);
+      sh(wob(408, 420, 48, 32, 415, -.1));                                                     // small right wing
+      sh(wob(250, 500, 52, 50, 416)); sh(wob(328, 494, 48, 46, 417));                          // lower wings
+      sh(hand([[232, 370], [214, 330], [232, 290], [268, 294], [286, 262], [334, 244], [380, 268], [388, 330], [356, 372]], { seed: 418 })); // upper wing: small lobe left, big lobe right
+      sh(pointy([[218, 382], [256, 342], [334, 344], [372, 396], [340, 462], [252, 468]], { seed: 419, bow: 6 })); // body
+      sh(wob(178, 412, 36, 34, 420));                                                          // head
+      line(spiral(166, 404, 12, 1.4, 1)); line(spiral(192, 404, 12, 1.4, 2));                 // spiral eyes
+      // flower field: an open box with four flowers
+      line(hand([[52, 556], [46, 660], [42, 770]], { closed: false, seed: 431, jit: 2 }));
+      line(hand([[42, 770], [300, 776], [558, 780]], { closed: false, seed: 432, jit: 2 }));
+      line(hand([[560, 552], [556, 660], [558, 780]], { closed: false, seed: 433, jit: 2 }));
+      [[115, 640], [235, 626], [355, 652], [470, 592]].forEach(([x, y], i) => {
+        line(hand([[x, y + 30], [x + 2, (y + 772) / 2], [x, 774]], { closed: false, seed: 440 + i, jit: 2 })); // stem
+        wflower(h, x, y, 25, i % 2 ? 4 : 5, 450 + i * 10);
+      });
+    },
+
+    // 5. Butterfly on a flower ("pap sur une fleur.jpg")
+    perched(h) {
+      const { sh, dark, clipped } = h;
+      h.line(hand([[334, 560], [337, 660], [339, 762]], { closed: false, seed: 501, jit: 2 })); // stem
+      wflower(h, 332, 533, 28, 5, 502, -Math.PI / 4);
+      sh(wob(306, 474, 15, 24, 503));                                                          // small oval under the body
+      stroke3(h, [285, 146], [266, 95], [250, 58], 504); stroke3(h, [313, 146], [336, 95], [354, 58], 505);
+      tip(h, 247, 40, 506); tip(h, 357, 40, 507);
+      sh(hand([[300, 232], [378, 228], [443, 240], [480, 277], [482, 340], [458, 382], [378, 392], [300, 388]], { seed: 508 })); // right wing
+      clipped(hand([[300, 232], [378, 228], [443, 240], [480, 277], [482, 340], [458, 382], [378, 392], [300, 388]], { seed: 508 }), 'M 318 266 Q 362 236 410 262'); // curve inside it
+      sh(hand([[287, 306], [235, 310], [168, 318], [114, 330], [106, 368], [140, 400], [230, 404], [292, 392]], { seed: 509 })); // lower left wing
+      sh(P('M 158 358 Q 200 334 242 358 Q 200 382 158 358 Z'));                                // eye-shaped mark
+      sh(hand([[282, 242], [222, 232], [152, 236], [116, 268], [120, 304], [168, 322], [248, 318], [284, 304]], { seed: 510 })); // upper left wing
+      sh(hand([[292, 220], [304, 222], [320, 280], [336, 340], [330, 386], [313, 426], [295, 388], [285, 340], [284, 280]], { seed: 511, jit: 2 })); // body
+      sh(wob(298, 176, 40, 32, 512));                                                          // head
+      dark(circ(285, 170, 5)); dark(circ(311, 168, 5)); dark(ell(298, 192, 6, 5));             // eyes and mouth
+    },
+  };
+
   // ================= Catalogue (add new sets here) =================
   const CATALOG = [
     { id: 'monstres', name: '👾 Monstres', items: [
@@ -2201,6 +2380,13 @@
       { id: 'o-birdfox', name: MONSTER_NAMES.birdfox, draw: MONSTRES.birdfox },
       { id: 'o-slug',    name: MONSTER_NAMES.slug,    draw: MONSTRES.slug },
     ]},
+    { id: 'insectes', name: '🦋 Insectes', items: [
+      { id: 'i-two',     name: INSECT_NAMES.two,     draw: INSECTES.two },
+      { id: 'i-tutu',    name: INSECT_NAMES.tutu,    draw: INSECTES.tutu },
+      { id: 'i-rainbow', name: INSECT_NAMES.rainbow, draw: INSECTES.rainbow },
+      { id: 'i-sunny',   name: INSECT_NAMES.sunny,   draw: INSECTES.sunny },
+      { id: 'i-perched', name: INSECT_NAMES.perched, draw: INSECTES.perched },
+    ] },
     { id: 'princesses', name: '👑 Princesses', items: [
       { id: 'p-star',   name: 'Star Princess',   draw: princess({ hair: 'long',  dress: 'scallop', acc: 'wand',    bg: 'castle' }) },
       { id: 'p-garden', name: 'Garden Princess', draw: princess({ hair: 'curly', dress: 'tiers',   acc: 'flower',  bg: 'garden' }) },
@@ -2322,7 +2508,7 @@
   // To add an activity: add a line here. "cover" is the picture shown on its card.
   const ACTIVITIES = [
     { id: 'colour', name: '🎨 Colouring', cover: 'p-star',
-      sets: ['monstres', 'princesses', 'creatures', 'family', 'vehicles', 'pets', 'ocean', 'farm', 'dino', 'robots', 'architecture'] },
+      sets: ['monstres', 'insectes', 'princesses', 'creatures', 'family', 'vehicles', 'pets', 'ocean', 'farm', 'dino', 'robots', 'architecture'] },
     { id: 'write', name: '✏️ Writing', cover: 'w-frida',
       sets: ['words', 'abc', 'cursive'] },
   ];
