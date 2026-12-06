@@ -3244,8 +3244,8 @@
   const TOOLS = [
     { id: 'fill',  name: 'Fill',   icon: '🪣', colour: true },
     { id: 'brush', name: 'Brush',  icon: '🖌️', colour: true, sizes: true },
-    { id: 'erase', name: 'Eraser', icon: '🧽', sizes: true },
     { id: 'shape', name: 'Shapes', colour: true, opts: 'shapeOpts' },   // its icon is the chosen shape
+    { id: 'erase', name: 'Eraser', icon: '🧽', sizes: true },
   ];
   const toolOf = id => TOOLS.find(t => t.id === id) || TOOLS[0];
   const shapeSvg = (sh, style = '') => `<svg viewBox="-10 -10 120 120" aria-hidden="true"><path d="${sh.path}" style="${style}"></path></svg>`;
