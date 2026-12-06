@@ -67,6 +67,12 @@
   .card { background:#fff; border-radius:18px; padding:14px; text-align:center; max-width:420px; width:100%; }
   .card img { width:100%; border-radius:12px; display:block; }
   .card p { margin:10px 0; font-size:.95rem; }
+  /* "Start again?" pop-up: the picture, then two big buttons far apart, so one stray tap can't wipe it */
+  #clearBox h2 { margin:4px 0 0; font-family:'KidRound', ui-rounded, sans-serif; font-size:1.6rem; }
+  #clearPic canvas { width:50%; margin:10px auto 4px; display:block; border-radius:12px; box-shadow:0 1px 6px rgba(0,0,0,.2); }
+  .ask { display:flex; flex-direction:column; gap:18px; margin-top:12px; }
+  .ask button.t { font-size:1.15rem; min-height:58px; font-weight:700; }
+  .ask button.warn { color:#c62828; box-shadow:0 0 0 2px #e57373; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:12px; padding:4px 16px 18px; overflow-y:auto; }
 
   /* Screens: only the one with class "on" is visible */
@@ -155,6 +161,18 @@
       <img id="shot" alt="Your coloured picture">
       <p>Long-press (or right-click) the picture to save it.</p>
       <button class="t on" id="closeSave">Back to colouring</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="clearBox">
+    <div class="card">
+      <h2>Start again?</h2>
+      <div id="clearPic"></div>
+      <p>All the colours on this picture will go away.</p>
+      <div class="ask">
+        <button class="t big" id="clearNo">🎨 Keep my colouring</button>
+        <button class="t warn" id="clearYes">🗑️ Yes, start again</button>
+      </div>
     </div>
   </div>
 
@@ -2816,7 +2834,55 @@
     return { lab, comps: out };
   }
 
+  // ================= Saving the colouring in the browser =================
+  // Each picture's colour layer is saved as a PNG image in IndexedDB (the browser's big storage box;
+  // localStorage only holds about 5 MB, too little for many pictures). Key: "fridaland-colouring-<picture id>".
+  // Everything is wrapped in try/catch and .catch(): if storage is blocked or full, colouring still works, just without saving.
+  const SAVE_PREFIX = 'fridaland-colouring-';
+  const store = (() => {
+    let dbp = null;
+    const open = () => dbp || (dbp = new Promise((ok, no) => {
+      try {
+        const r = indexedDB.open('fridaland', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('colouring');
+        r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+      } catch (e) { no(e); }
+    }));
+    const run = (rw, fn) => open().then(db => new Promise((ok, no) => {
+      const t = db.transaction('colouring', rw), req = fn(t.objectStore('colouring'));
+      t.oncomplete = () => ok(req.result); t.onerror = t.onabort = () => no(t.error);
+    }));
+    return {
+      get: id => run('readonly', s => s.get(SAVE_PREFIX + id)).catch(() => null),
+      put: (id, blob) => run('readwrite', s => s.put(blob, SAVE_PREFIX + id)).catch(() => {}),
+      del: id => run('readwrite', s => s.delete(SAVE_PREFIX + id)).catch(() => {}),
+    };
+  })();
+  const keeps = item => item && !item.trace;   // Writing pages are not saved here: Writing will keep its own saves
+  // Turn a saved PNG back into a picture we can draw
+  const blobImg = b => new Promise((ok, no) => {
+    const u = URL.createObjectURL(b), im = new Image();
+    im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = () => { URL.revokeObjectURL(u); no(); }; im.src = u;
+  });
+
+  // saveSoon() is called after every fill, brush stroke, undo or "start again". It waits half a second,
+  // so quick taps make one save, not ten. saveSoon(true) means "the picture is blank now": delete its save.
+  let saveTimer = null, saveBlank = false, loading = null;
+  const saveVer = {};   // the newest save of each picture wins, even if an older one finishes later
+  function saveNow() {
+    clearTimeout(saveTimer); saveTimer = null;
+    if (!keeps(current)) return;
+    const id = current.id, v = saveVer[id] = (saveVer[id] || 0) + 1;
+    if (saveBlank) { saveBlank = false; store.del(id); return; }
+    try { colorC.toBlob(b => { if (b && saveVer[id] === v) store.put(id, b); }, 'image/png'); } catch (_) {}
+  }
+  const saveSoon = (blank = false) => { saveBlank = blank; clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 500); };
+  // Leaving the page (closing the tab, switching app on the phone): save straight away
+  document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) saveNow(); });
+  window.addEventListener('pagehide', () => { if (saveTimer) saveNow(); });
+
   function loadPicture(item) {
+    if (saveTimer) saveNow();   // finish saving the picture we are leaving
     if (current) { const c = document.createElement('canvas'); c.width = CW; c.height = CH; c.getContext('2d').drawImage(colorC, 0, 0); saved[current.id] = c; }
     current = item;
     document.getElementById('title').textContent = item.name;
@@ -2837,6 +2903,11 @@
 
     cctx.fillStyle = '#fff'; cctx.fillRect(0, 0, CW, CH);
     if (saved[item.id]) cctx.drawImage(saved[item.id], 0, 0);
+    else if (keeps(item)) {   // not in memory: look in the browser's storage (taps wait until this is done)
+      loading = store.get(item.id).then(b => b && blobImg(b))
+        .then(im => { if (im && current === item) cctx.drawImage(im, 0, 0); })
+        .catch(() => {}).then(() => { loading = null; });
+    }
     undo = [];
     if (item.trace && typeof setMode === 'function') { setMode('brush'); sizes.children[2].click(); }
   }
@@ -2921,15 +2992,15 @@
   colorC.addEventListener('pointerdown', e => {
     e.preventDefault();
     const [x, y] = pos(e), s = nearestOpen(x, y);
-    if (s === null) return;
+    if (s === null || loading) return;
     const m = region(s);
     pushUndo();
-    if (mode === 'fill') { fillRegion(m); return; }
+    if (mode === 'fill') { fillRegion(m); saveSoon(); return; }
     try { colorC.setPointerCapture(e.pointerId); } catch (_) {}
     buildMask(m); drawing = true; last = [x, y]; seg(x, y, x, y);
   });
   colorC.addEventListener('pointermove', e => { if (!drawing) return; const [x, y] = pos(e); seg(last[0], last[1], x, y); last = [x, y]; });
-  const stop = () => { drawing = false; };
+  const stop = () => { if (drawing) saveSoon(); drawing = false; };   // end of a brush or eraser stroke: save
   colorC.addEventListener('pointerup', stop);
   colorC.addEventListener('pointercancel', stop);
 
@@ -3017,13 +3088,21 @@
   });
   sizeCycle.onclick = () => setSize((sizeIx + 1) % SIZES.length);   // phone: one button, thin → medium → thick → thin
   setSize(1);
-  document.getElementById('undoBtn').onclick = () => { const img = undo.pop(); if (img) cctx.putImageData(img, 0, 0); };
-  const clearBtn = document.getElementById('clearBtn');
-  let armed = null;
-  clearBtn.onclick = () => {
-    if (!armed) { clearBtn.textContent = '❗ Tap again'; armed = setTimeout(() => { clearBtn.textContent = '🗑️'; armed = null; }, 2000); return; }
-    clearTimeout(armed); armed = null; clearBtn.textContent = '🗑️';
+  document.getElementById('undoBtn').onclick = () => { const img = undo.pop(); if (img) { cctx.putImageData(img, 0, 0); saveSoon(); } };
+  // 🗑️ opens a "Start again?" pop-up showing the picture. Only "Yes, start again" clears it (and its save).
+  // Undo still brings it back right after, in case of a mistake.
+  const clearBox = document.getElementById('clearBox'), closeClear = () => clearBox.classList.remove('show');
+  document.getElementById('clearBtn').onclick = () => {
+    if (loading) return;
+    const pic = document.getElementById('clearPic'); pic.innerHTML = ''; pic.appendChild(thumb(current));
+    clearBox.classList.add('show');
+  };
+  document.getElementById('clearNo').onclick = closeClear;
+  clearBox.onclick = e => { if (e.target === clearBox) closeClear(); };   // tap outside the card = keep
+  document.getElementById('clearYes').onclick = () => {
+    closeClear();
     pushUndo(); cctx.fillStyle = '#fff'; cctx.fillRect(0, 0, CW, CH);
+    saveSoon(true);
   };
   document.getElementById('saveBtn').onclick = () => {
     const out = document.createElement('canvas'); out.width = CW; out.height = CH;
@@ -3047,7 +3126,9 @@
     const x = c.getContext('2d'), k = 240 / W;
     const col = item === current ? colorC : saved[item.id];
     render(item, x, k);
-    if (col) { x.save(); x.globalCompositeOperation = 'multiply'; x.drawImage(col, 0, 0, 240, 320); x.restore(); }
+    const tint = im => { x.save(); x.globalCompositeOperation = 'multiply'; x.drawImage(im, 0, 0, 240, 320); x.restore(); };
+    if (col) tint(col);
+    else if (keeps(item)) store.get(item.id).then(b => b && blobImg(b)).then(im => { if (im) tint(im); }).catch(() => {});   // saved before a refresh
     return c;
   }
   const fontsReady = Promise.all([document.fonts.load("700 100px KidRound"), document.fonts.load("400 100px KidCursive")]).catch(() => {});
@@ -3080,6 +3161,7 @@
   async function show(st) {
     await fontsReady;
     palBox.classList.remove('show');   // leaving a screen closes the palette picker
+    clearBox.classList.remove('show');  // ...and the "Start again?" pop-up
     const home = () => show({ scr: 'home' });   // used if something in st is not found
     document.querySelectorAll('.wordform').forEach(e => e.remove());
     if (st.scr === 'act') {
