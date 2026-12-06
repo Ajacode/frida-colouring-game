@@ -13,14 +13,62 @@
     font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif; }
   body { display:flex; flex-direction:column; align-items:center; padding:12px; gap:10px; min-height:100vh; }
   h1 { font-size:1.2rem; margin:0; }
-  .stage { position:relative; width:min(100%, 600px, max(300px, calc((100svh - 300px) * .75)));
+  .stage { position:relative; touch-action:none; width:min(100%, 600px, max(300px, calc((100svh - 300px) * .75)));
     aspect-ratio:3/4; background:#fff; border-radius:18px;
     box-shadow:0 6px 24px rgba(120,60,100,.15); overflow:hidden; }
   .stage canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
   #lines { pointer-events:none; }
   /* Controls under the picture: one row (palette button, tools, sizes), then the colours */
   .row { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px 12px; width:min(100%, 600px); }
-  .chooser { flex:none; display:flex; gap:6px; padding:5px; background:var(--soft); border-radius:16px; }
+  /* The toolbox button: 🧰, then the tool in use (with its colour dot) */
+  .toolbox { flex:none; display:flex; align-items:center; gap:6px; min-height:52px; padding:4px 6px 4px 10px; border:none; border-radius:999px;
+    background:#fff; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,.18); }
+  .toolbox .tb { font-size:1.7rem; line-height:1; }
+  .toolbox .now { position:relative; display:grid; place-items:center; width:42px; height:42px; border-radius:50%;
+    background:var(--soft); font-size:1.4rem; box-shadow:0 0 0 3px var(--ink); }
+  .toolbox .now svg { width:28px; height:28px; }
+  /* The tool pop-up: tool buttons, then (for Shapes) the shape options, then "Let's colour!" */
+  #toolBox .card { max-width:460px; max-height:90svh; overflow:auto; display:flex; flex-direction:column; gap:12px; }
+  #toolDone { align-self:center; min-height:52px; font-size:1.1rem; padding:10px 22px; }
+  .traytools { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; }
+  .tbtn { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; width:72px; height:72px;
+    border-radius:18px; border:none; padding:0; cursor:pointer; background:var(--soft); color:var(--ink); font:inherit; font-size:.8rem; font-weight:700;
+    transition:transform .1s; }
+  .tbtn b { font-size:1.8rem; line-height:1; font-weight:400; }
+  .tbtn svg { width:32px; height:32px; }
+  .tbtn.on { background:#fff; box-shadow:0 0 0 4px var(--ink); transform:scale(1.06); }
+  .cur { position:absolute; right:-4px; bottom:-4px; width:18px; height:18px; border-radius:50%;
+    background:#e53935; border:2px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.3); }   /* shows the tool's colour */
+  /* Shapes: the shape buttons, then preview + size slider + filled/outline */
+  .shapeopts { display:none; flex-direction:column; gap:10px; border-top:2px dashed var(--soft); padding-top:10px; }
+  .shapeopts.show { display:flex; }
+  .shapes { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; justify-items:center; }
+  .shp { width:50px; height:50px; border-radius:14px; border:none; padding:5px; cursor:pointer; background:var(--soft); }
+  .shp.on { background:#fff; box-shadow:0 0 0 3px var(--ink); }
+  .shp svg { width:100%; height:100%; display:block; }
+  .shp path, .tbtn path, .toolbox path, .mode path { stroke:var(--ink); stroke-width:7; stroke-linejoin:round; }
+  .shapectl { display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; }
+  .preview { flex:none; width:80px; height:80px; border-radius:14px; background:var(--soft); display:grid; place-items:center; }
+  .preview svg { display:block; transition:width .12s, height .12s; }
+  .slider { flex:1; min-width:130px; max-width:240px; display:flex; flex-direction:column; align-items:center; gap:2px; font-weight:700; font-size:.9rem; }
+  .slider input { width:100%; height:40px; margin:0; accent-color:var(--ink); cursor:pointer; }
+  .slider input::-webkit-slider-thumb { width:34px; height:34px; }
+  .slider input::-moz-range-thumb { width:30px; height:30px; border-radius:50%; background:var(--ink); border:3px solid #fff; box-shadow:0 0 0 1px var(--ink); }
+  .slider input::-moz-range-track { height:10px; border-radius:5px; background:var(--soft); }
+  .fillmode { display:flex; gap:6px; padding:4px; border-radius:16px; background:var(--soft); }
+  .mode { display:flex; flex-direction:column; align-items:center; gap:2px; width:64px; min-height:60px; border:none; border-radius:12px; padding:4px;
+    background:none; color:var(--ink); font:inherit; font-size:.75rem; font-weight:700; cursor:pointer; }
+  .mode svg { width:28px; height:28px; }
+  .mode path { fill:var(--ink); }
+  .mode path.o { fill:none; stroke-width:16; }
+  .mode.on { background:#fff; box-shadow:0 0 0 3px var(--ink); }
+  @media (max-width:520px) {   /* phones: a tighter tool pop-up */
+    #toolBox .card { gap:10px; } .shapeopts { gap:8px; padding-top:8px; }
+    .tbtn { width:66px; height:62px; } .tbtn b { font-size:1.6rem; }
+    .shp { width:46px; height:46px; }
+    .shapectl { flex-wrap:nowrap; gap:8px; } .preview { width:64px; height:64px; }
+    .slider { min-width:0; } .mode { width:54px; min-height:56px; }
+  }
   .palbtn { display:flex; align-items:center; gap:7px; min-height:48px; padding:6px 12px 6px 7px; border:none; border-radius:999px;
     background:#fff; color:var(--ink); font:inherit; font-weight:700; font-size:1rem; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,.18); }
   .palbtn span { max-width:5em; line-height:1.05; text-align:left; }   /* long artist names go on two short lines */
@@ -55,11 +103,6 @@
   .cardhead { display:flex; align-items:center; justify-content:space-between; }
   .cardhead h2 { margin:0; font-size:1.3rem; }
   #palBox .card { max-height:90svh; overflow:auto; }
-  .tool { position:relative; width:46px; height:46px; border-radius:14px; border:none; padding:0; cursor:pointer;
-    background:#fff; font-size:1.5rem; line-height:1; box-shadow:0 1px 4px rgba(0,0,0,.12); }
-  .tool.on { box-shadow:0 0 0 3px var(--ink); }
-  .tool .cur { position:absolute; right:-4px; bottom:-4px; width:18px; height:18px; border-radius:50%;
-    background:#e53935; border:2px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.3); }   /* shows the current colour */
   .tools { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; max-width:600px; }
   button.t { font:inherit; font-size:.92rem; padding:9px 14px; border-radius:999px; border:none; min-height:40px;
     background:#fff; color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,.12); cursor:pointer; }
@@ -111,7 +154,7 @@
   .wordform { display:flex; gap:8px; padding:0 0 4px; width:min(100%, 640px); }
   .wordform input { flex:1; min-width:0; font:inherit; font-size:16px; padding:9px 14px; border-radius:999px; border:2px solid var(--soft); background:#fff; color:var(--ink); }
   @media (max-width:380px) {   /* small phones: slightly smaller buttons so the row stays on one line */
-    .tool, .dot { width:40px; height:40px; } .palbtn .pie { width:30px; height:30px; }
+    .dot { width:40px; height:40px; } .tbtn { width:64px; height:64px; } .shp { width:44px; height:44px; } .palbtn .pie { width:30px; height:30px; }
     .palbtn { padding:5px 10px 5px 6px; gap:6px; } .palbtn span { font-size:.9rem; }
   }
 </style>
@@ -152,14 +195,10 @@
     <canvas id="lines"></canvas>
   </div>
 
-  <!-- Control row: palette button (opens the picker), tools, brush sizes -->
+  <!-- Control row: palette button (opens the picker), toolbox (opens the tool pop-up, shows the tool in use), brush sizes -->
   <div class="row">
     <button class="palbtn" id="palBtn" title="Choose colours" aria-label="Choose colours"><i class="pie" id="palPie"></i><span id="palName"></span></button>
-    <div class="chooser">
-      <button class="tool on" id="fillBtn" title="Fill" aria-label="Fill">🪣<i class="cur"></i></button>
-      <button class="tool" id="brushBtn" title="Brush" aria-label="Brush">🖌️<i class="cur"></i></button>
-      <button class="tool" id="eraseBtn" title="Eraser" aria-label="Eraser">🧽</button>
-    </div>
+    <button class="toolbox" id="toolBtn" title="Tools" aria-label="Tools" aria-expanded="false"><span class="tb">🧰</span><span class="now" id="toolNow"></span></button>
     <div class="sizes" id="sizes"></div>
     <button class="dot cyc" id="sizeCycle"></button>
   </div>
@@ -178,6 +217,26 @@
         <p id="infoFact"></p>
         <div class="btns"><button class="t say" id="infoSay">🔊 Listen</button><button class="t big" id="palDone">🎨 Let's colour!</button></div>
       </div>
+    </div>
+  </div>
+
+  <!-- The tool pop-up (opened by 🧰), like the artist picker. The tool buttons are made by the code from TOOLS. -->
+  <div class="overlay" id="toolBox">
+    <div class="card">
+      <div class="cardhead"><h2>Choose a tool</h2><button class="t" id="closeTool" aria-label="Close">✕</button></div>
+      <div class="traytools" id="trayTools"></div>
+      <div class="shapeopts" id="shapeOpts">
+        <div class="shapes" id="shapeList"></div>
+        <div class="shapectl">
+          <div class="preview" aria-hidden="true"><svg id="shapePrev" viewBox="-10 -10 120 120"><path></path></svg></div>
+          <label class="slider"><input type="range" id="shapeSize" min="0" max="3" step="1" value="1" aria-label="Shape size"><span id="sizeName"></span></label>
+          <div class="fillmode">
+            <button class="mode" id="solidBtn" title="Filled shape"><svg viewBox="-10 -10 120 120"><path d="M50 0A50 50 0 1 1 50 100A50 50 0 1 1 50 0Z"/></svg>Filled</button>
+            <button class="mode" id="hollowBtn" title="Outline only"><svg viewBox="-10 -10 120 120"><path class="o" d="M50 0A50 50 0 1 1 50 100A50 50 0 1 1 50 0Z"/></svg>Outline</button>
+          </div>
+        </div>
+      </div>
+      <button class="t big" id="toolDone">🎨 Let's colour!</button>
     </div>
   </div>
 
@@ -202,6 +261,7 @@
   </div>
 
 <script src="palettes.js"></script>
+<script src="shapes.js"></script>
 <script>
 {
   const W = 600, H = 800, S = 1.5, CW = W * S, CH = H * S, N = CW * CH;
@@ -2979,8 +3039,9 @@
   }
 
   let setMode, sizes;
-  let mode = 'fill', size = 18;   // mode: 'fill', 'brush' or 'erase'
-  const toolColor = { fill: PALS[0].colors[0], brush: PALS[0].colors[0] };   // set again below from the starting palette   // Fill and Brush each keep their own colour
+  let mode = 'fill', size = 18;   // mode: the id of a tool in TOOLS ('fill', 'brush', 'erase' or 'shape')
+  // Each painting tool keeps its own colour (set again below from the starting palette)
+  const toolColor = { fill: PALS[0].colors[0], brush: PALS[0].colors[0], shape: PALS[0].colors[0] };
   const pushUndo = () => { undo.push(cctx.getImageData(0, 0, CW, CH)); if (undo.length > 8) undo.shift(); };
   const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const paint = () => mode === 'erase' ? '#ffffff' : toolColor[mode];
@@ -3018,34 +3079,89 @@
     cctx.drawImage(tmpC, bx, by, bw, bh, bx, by, bw, bh);
   }
 
-  let drawing = false, last = null;
+  // ================= Shapes (stamps) =================
+  // The shapes come from shapes.js. A stamp is drawn on the colour layer, like the brush,
+  // so Undo, the automatic save and 💾 all include it, and the picture's outlines stay on top.
+  const SHAPE_LIST = (typeof SHAPES !== 'undefined' && SHAPES.length) ? SHAPES
+    : [{ id: 'circle', name: 'Circle', path: 'M50 0A50 50 0 1 1 50 100A50 50 0 1 1 50 0Z' }];   // if shapes.js is missing
+  // The 4 sizes the slider snaps to: the shape's width, as a part of the picture's width
+  const SHAPE_SIZES = [[0.03, 'Very small'], [0.08, 'Medium'], [0.15, 'Large'], [0.25, 'Extra large']];
+  const shapeOpt = { shape: SHAPE_LIST.find(x => x.id === 'star') || SHAPE_LIST[0], size: 1, solid: true };
+  const shapePaths = {};   // each shape's Path2D, made once
+  const shapePath = sh => shapePaths[sh.id] || (shapePaths[sh.id] = new Path2D(sh.path));
+  const shapeW = () => SHAPE_SIZES[shapeOpt.size][0] * CW;          // width in canvas pixels
+  const outlineW = w => Math.max(6, w * 0.09);                         // thicker for bigger shapes, never thinner than the picture's lines
+  function stamp(x, y) {   // one shape, centred on (x, y)
+    const w = shapeW(), k = w / 100;
+    cctx.save();
+    cctx.translate(x - 50 * k, y - 50 * k); cctx.scale(k, k);
+    if (shapeOpt.solid) { cctx.fillStyle = toolColor.shape; cctx.fill(shapePath(shapeOpt.shape)); }
+    else { cctx.strokeStyle = toolColor.shape; cctx.lineWidth = outlineW(w) / k; cctx.lineJoin = 'round'; cctx.stroke(shapePath(shapeOpt.shape)); }
+    cctx.restore();
+  }
+
+  // ================= Finger, pen and mouse =================
+  // Only one finger draws: "pen" remembers which one. Another finger or a resting palm is ignored until it lifts.
+  // Every change takes one Undo photo when the finger goes down, so one tap, one brush stroke or one whole
+  // trail of shapes is one Undo step.
+  let drawing = false, last = null, pen = null;
   const pos = e => { const r = colorC.getBoundingClientRect(); return [(e.clientX - r.left) * CW / r.width, (e.clientY - r.top) * CH / r.height]; };
   colorC.addEventListener('pointerdown', e => {
     e.preventDefault();
-    const [x, y] = pos(e), s = nearestOpen(x, y);
-    if (s === null || loading) return;
-    const m = region(s);
-    pushUndo();
-    if (mode === 'fill') { fillRegion(m); saveSoon(); return; }
+    if (pen !== null || loading || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const [x, y] = pos(e);
+    if (mode === 'shape') {   // a stamp straight away, where the finger is; moving the finger adds more (see pointermove)
+      pushUndo(); stamp(x, y);
+    } else {
+      const s = nearestOpen(x, y);
+      if (s === null) return;
+      const m = region(s);
+      pushUndo();
+      if (mode === 'fill') fillRegion(m);
+      else { buildMask(m); seg(x, y, x, y); }
+    }
+    pen = e.pointerId; drawing = mode !== 'fill'; last = [x, y];
     try { colorC.setPointerCapture(e.pointerId); } catch (_) {}
-    buildMask(m); drawing = true; last = [x, y]; seg(x, y, x, y);
+    if (mode === 'fill') saveSoon();
   });
-  colorC.addEventListener('pointermove', e => { if (!drawing) return; const [x, y] = pos(e); seg(last[0], last[1], x, y); last = [x, y]; });
-  const stop = () => { if (drawing) saveSoon(); drawing = false; };   // end of a brush or eraser stroke: save
-  colorC.addEventListener('pointerup', stop);
-  colorC.addEventListener('pointercancel', stop);
+  colorC.addEventListener('pointermove', e => {
+    if (!drawing || e.pointerId !== pen) return;
+    const [x, y] = pos(e);
+    if (mode !== 'shape') { seg(last[0], last[1], x, y); last = [x, y]; return; }
+    // Trail: a new shape each time the finger is one shape-width from the last one (and at least 12 screen pixels,
+    // so a tiny shape doesn't double up when a tap wobbles). That is also how a tap and a drag are told apart.
+    const gap = Math.max(shapeW(), 12 * CW / colorC.getBoundingClientRect().width);
+    let dx = x - last[0], dy = y - last[1], d = Math.hypot(dx, dy);
+    while (d >= gap) {   // a fast swipe gets evenly spaced shapes too
+      last = [last[0] + dx / d * gap, last[1] + dy / d * gap]; stamp(last[0], last[1]);
+      dx = x - last[0]; dy = y - last[1]; d = Math.hypot(dx, dy);
+    }
+  });
+  const stop = e => {   // the drawing finger lifts: save
+    if (e.pointerId !== pen) return;
+    if (drawing) saveSoon();
+    drawing = false; pen = null;
+  };
+  window.addEventListener('pointerup', stop);
+  window.addEventListener('pointercancel', stop);
 
   // ================= Controls =================
   const pal = document.getElementById('palette'), palBox = document.getElementById('palBox'), palList = document.getElementById('palList');
   const pie = p => { const c = p.colors.slice(0, 4); return `conic-gradient(${c[0]} 0 25%, ${c[1]} 0 50%, ${c[2]} 0 75%, ${c[3]} 0)`; };
   // Picking a colour while the eraser is on goes back to the last painting tool (fill or brush).
   // A colour goes to the active tool only. With the eraser on, it goes to the last painting tool, which comes back.
-  const setColor = hex => { if (mode === 'erase') setMode(lastPaint); toolColor[mode] = hex; showColors(); };
-  // Show each tool's colour in its dot, and ring the swatch of the active tool's colour.
+  const setColor = hex => { if (!toolOf(mode).colour) setMode(lastPaint); toolColor[mode] = hex; showColors(); };
+  // Show each tool's colour in its dot, colour the shapes, and ring the swatch of the active tool's colour.
   function showColors() {
-    fillBtn.querySelector('.cur').style.background = toolColor.fill;
-    brushBtn.querySelector('.cur').style.background = toolColor.brush;
-    const hex = mode === 'erase' ? null : toolColor[mode];
+    trayTools.querySelectorAll('.tbtn').forEach(b => {
+      const t = toolOf(b.dataset.id), c = b.querySelector('.cur');
+      if (c) c.style.background = toolColor[t.id];
+      if (!t.icon) b.querySelector('svg').outerHTML = toolIcon(t);   // the Shapes button shows the chosen shape, in its colour
+    });
+    const t = toolOf(mode), hex = t.colour ? toolColor[mode] : null;
+    toolNow.innerHTML = toolIcon(t) + (hex ? `<i class="cur" style="background:${hex}"></i>` : '');
+    shapeList.querySelectorAll('path').forEach(p => p.style.fill = toolColor.shape);
+    showShapeOpts();
     pal.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', s.dataset.hex === hex));
   }
   // Spread the swatches over as few rows as possible, the same number in each row (e.g. 9 swatches: 5 + 4),
@@ -3120,25 +3236,80 @@
   document.getElementById('closePal').onclick = closePal;
   document.getElementById('palDone').onclick = closePal;
   palBox.onclick = e => { if (e.target === palBox) closePal(); };   // tap outside the card closes it too
-  const fillBtn = document.getElementById('fillBtn'), brushBtn = document.getElementById('brushBtn');
-  const eraseBtn = document.getElementById('eraseBtn'); sizes = document.getElementById('sizes');
-  const sizeCycle = document.getElementById('sizeCycle');
-  let lastPaint = 'fill';
+  // ================= The toolbox tray =================
+  // To add a tool later: add a line here, then teach the pointer code above what it does (search "mode ===").
+  //   colour: true  the tool paints with the chosen colour (and has its own colour dot)
+  //   sizes: true   the brush size dots show in the row while it is in use
+  //   opts          the id of an extra panel shown in the tray while it is in use
+  const TOOLS = [
+    { id: 'fill',  name: 'Fill',   icon: '🪣', colour: true },
+    { id: 'brush', name: 'Brush',  icon: '🖌️', colour: true, sizes: true },
+    { id: 'erase', name: 'Eraser', icon: '🧽', sizes: true },
+    { id: 'shape', name: 'Shapes', colour: true, opts: 'shapeOpts' },   // its icon is the chosen shape
+  ];
+  const toolOf = id => TOOLS.find(t => t.id === id) || TOOLS[0];
+  const shapeSvg = (sh, style = '') => `<svg viewBox="-10 -10 120 120" aria-hidden="true"><path d="${sh.path}" style="${style}"></path></svg>`;
+  const toolIcon = t => t.icon ? `<b>${t.icon}</b>` : shapeSvg(shapeOpt.shape, 'fill:' + toolColor.shape);
+  const toolBtn = $id('toolBtn'), toolNow = $id('toolNow'), trayTools = $id('trayTools');
+  const shapeList = $id('shapeList'), shapeSize = $id('shapeSize');
+  sizes = $id('sizes');
+  const sizeCycle = $id('sizeCycle');
+  // 🧰 opens the tool pop-up. ✕, "Let's colour!" or a tap outside the card closes it.
+  // Fill, Brush and Eraser have nothing more to choose, so picking one closes it straight away;
+  // Shapes keeps it open to choose the shape, size and filled / outline.
+  const toolBox = $id('toolBox');
+  const setTray = open => { toolBox.classList.toggle('show', open); toolBtn.setAttribute('aria-expanded', open); };
+  toolBtn.onclick = () => setTray(true);
+  $id('closeTool').onclick = $id('toolDone').onclick = () => setTray(false);
+  toolBox.onclick = e => { if (e.target === toolBox) setTray(false); };
+  TOOLS.forEach(t => {
+    const b = document.createElement('button');
+    b.className = 'tbtn'; b.dataset.id = t.id; b.title = t.name; b.setAttribute('aria-label', t.name);
+    b.innerHTML = toolIcon(t) + t.name + (t.colour ? '<i class="cur"></i>' : '');
+    b.onclick = () => { setMode(t.id); if (!t.opts) setTray(false); };
+    trayTools.appendChild(b);
+  });
+  let lastPaint = 'fill';   // the last tool that paints with a colour: picking a colour with the eraser on goes back to it
   setMode = m => {
-    mode = m; if (m !== 'erase') lastPaint = m;
-    fillBtn.classList.toggle('on', m === 'fill'); brushBtn.classList.toggle('on', m === 'brush'); eraseBtn.classList.toggle('on', m === 'erase');
-    sizes.classList.toggle('show', m !== 'fill'); sizeCycle.classList.toggle('show', m !== 'fill');   // brush and eraser both use the sizes
+    mode = m; const t = toolOf(m);
+    if (t.colour) lastPaint = m;
+    trayTools.querySelectorAll('.tbtn').forEach(b => b.classList.toggle('on', b.dataset.id === m));
+    TOOLS.forEach(x => { if (x.opts) $id(x.opts).classList.toggle('show', x === t); });
+    sizes.classList.toggle('show', !!t.sizes); sizeCycle.classList.toggle('show', !!t.sizes);
     showColors();
   };
-  fillBtn.onclick = () => setMode('fill');
-  brushBtn.onclick = () => setMode('brush');
-  eraseBtn.onclick = () => setMode('erase');
+
+  // Shapes: one button per shape (from shapes.js), the size slider with its preview, and filled / outline.
+  SHAPE_LIST.forEach(sh => {
+    const b = document.createElement('button');
+    b.className = 'shp'; b.dataset.id = sh.id; b.title = sh.name; b.setAttribute('aria-label', sh.name);
+    b.innerHTML = shapeSvg(sh);
+    b.onclick = () => { shapeOpt.shape = sh; showColors(); };
+    shapeList.appendChild(b);
+  });
+  // The preview shows the stamp as it will look, at its size compared with the picture (the box = the full width x 0.3).
+  function showShapeOpts() {
+    shapeList.querySelectorAll('.shp').forEach(b => b.classList.toggle('on', b.dataset.id === shapeOpt.shape.id));
+    const [part, name] = SHAPE_SIZES[shapeOpt.size], w = shapeW(), prev = $id('shapePrev'), path = prev.querySelector('path');
+    prev.style.width = prev.style.height = Math.round(part / 0.3 * 100 * 1.2) + '%';
+    path.setAttribute('d', shapeOpt.shape.path);
+    path.style.fill = shapeOpt.solid ? toolColor.shape : 'none';
+    path.style.stroke = shapeOpt.solid ? 'none' : toolColor.shape;
+    path.style.strokeWidth = outlineW(w) / w * 100;
+    path.style.strokeLinejoin = 'round';
+    $id('sizeName').textContent = name; shapeSize.setAttribute('aria-valuetext', name);
+    $id('solidBtn').classList.toggle('on', shapeOpt.solid); $id('hollowBtn').classList.toggle('on', !shapeOpt.solid);
+  }
+  shapeSize.oninput = () => { shapeOpt.size = +shapeSize.value; showShapeOpts(); };   // the slider only stops on the 4 sizes
+  $id('solidBtn').onclick = () => { shapeOpt.solid = true; showShapeOpts(); };
+  $id('hollowBtn').onclick = () => { shapeOpt.solid = false; showShapeOpts(); };
   // Start with the saved palette (or the old 'cb-palette' save from before), else Frida Kahlo
   let savedPal = null;
   try { savedPal = localStorage.getItem(PALETTE_KEY) || localStorage.getItem('cb-palette'); localStorage.removeItem('cb-palette'); } catch (_) {}
   const startPal = PALS.find(p => p.id === savedPal) || PALS.find(p => p.id === DEFAULT_PALETTE) || PALS[0];
-  toolColor.fill = toolColor.brush = startPal.colors[0];
+  toolColor.fill = toolColor.brush = toolColor.shape = startPal.colors[0];
   showPalette(startPal);
+  setMode('fill');
   const SIZES = [[8, 8, 'Thin'], [18, 14, 'Medium'], [34, 22, 'Thick']];   // [brush size, dot size on the button, name]
   let sizeIx = 1;
   const setSize = i => {
@@ -3230,6 +3401,7 @@
     await fontsReady;
     palBox.classList.remove('show');   // leaving a screen closes the palette picker
     clearBox.classList.remove('show');  // ...and the "Start again?" pop-up
+    toolBox.classList.remove('show');   // ...and the tool pop-up
     const home = () => show({ scr: 'home' });   // used if something in st is not found
     document.querySelectorAll('.wordform').forEach(e => e.remove());
     if (st.scr === 'act') {

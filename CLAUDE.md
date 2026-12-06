@@ -6,9 +6,11 @@ A colouring app for Frida, Antoine's daughter. Antoine is learning to code as a 
 
 - Main file: `index.html` (HTML, CSS and JavaScript together), plus small local data files next to it. No build step, no libraries, no internet needed.
 - `palettes.js`: the colour palettes (Classic, then artists by date): id, name, short, era, country, fact, icon, colors. Edit colours and facts there, not in `index.html`. White and black are added to every palette's swatches automatically. Default palette: `DEFAULT_PALETTE` in `index.html`; the choice is saved in localStorage as `fridaland-colouring-palette`. Artist icons are small original SVG drawings in `PAL_ICONS` (no photos, no copies of paintings).
+- `shapes.js`: the stamps of the Shapes tool: id, name, path (SVG path in a 100 x 100 box, centred, as wide as the box). Add shapes there, not in `index.html`.
+- Colouring tools live in `TOOLS` in `index.html` (search "The toolbox tray"): the 🧰 button opens a tool pop-up (like the artist picker); Fill, Brush and Eraser close it when picked, Shapes keeps it open for its options. Every tool paints on the colour layer, takes one undo photo on finger-down, and calls `saveSoon()` when the finger lifts. Only the first finger draws (`pen`).
 - Colouring is saved per picture in IndexedDB (database `fridaland`, keys `fridaland-colouring-<picture id>`).
 - Two fonts are embedded as base64 in `@font-face` at the top (`KidRound` = Fredoka Bold, `KidCursive` = Playwrite France Moderne). Never print or rewrite those lines; they are huge. Edit around them.
-- Runs on Linux Mint (Firefox/Chrome) and on a phone. Later it becomes an installable app (PWA) published with GitHub Pages: its offline file list must include `index.html` and `palettes.js` (and any new data file).
+- Runs on Linux Mint (Firefox/Chrome) and on a phone. Later it becomes an installable app (PWA) published with GitHub Pages: its offline file list must include `index.html`, `palettes.js` and `shapes.js` (and any new data file).
 
 ## Screens
 
@@ -42,7 +44,7 @@ A colouring app for Frida, Antoine's daughter. Antoine is learning to code as a 
 - Tap-size rule: every colourable area must be at least `MIN_AREA` = 600 units² (about 25 x 25). Merge or enlarge anything smaller (eyelashes, tiny gaps, thin slivers between shapes).
 - Close every shape. A gap means colour spills.
 - Original designs only: no known characters, mascots, logos or brand names. Real places and landmarks are fine drawn in this simple style.
-- Keep it self-contained and offline: `index.html` plus small local data files (like `palettes.js`), nothing loaded from the internet.
+- Keep it self-contained and offline: `index.html` plus small local data files (like `palettes.js`, `shapes.js`), nothing loaded from the internet.
 
 ## Checking work
 
