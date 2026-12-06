@@ -13,7 +13,7 @@
     font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif; }
   body { display:flex; flex-direction:column; align-items:center; padding:12px; gap:10px; min-height:100vh; }
   h1 { font-size:1.2rem; margin:0; }
-  .stage { position:relative; width:min(100%, 600px, max(300px, calc((100svh - 260px) * .75)));
+  .stage { position:relative; width:min(100%, 600px, max(300px, calc((100svh - 300px) * .75)));
     aspect-ratio:3/4; background:#fff; border-radius:18px;
     box-shadow:0 6px 24px rgba(120,60,100,.15); overflow:hidden; }
   .stage canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
@@ -23,20 +23,35 @@
   .chooser { flex:none; display:flex; gap:6px; padding:5px; background:var(--soft); border-radius:16px; }
   .palbtn { display:flex; align-items:center; gap:7px; min-height:48px; padding:6px 12px 6px 7px; border:none; border-radius:999px;
     background:#fff; color:var(--ink); font:inherit; font-weight:700; font-size:1rem; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,.18); }
+  .palbtn span { max-width:5em; line-height:1.05; text-align:left; }   /* long artist names go on two short lines */
+  @media (max-width:430px) { .row { gap:8px; } }
   .pie { display:block; width:34px; height:34px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.25); }
-  .palette { --sw:40px; width:min(100%, 600px); display:grid; grid-template-columns:repeat(var(--cols, 8), var(--sw));
+  .palette { --sw:44px; width:min(100%, 600px); display:grid; grid-template-columns:repeat(var(--cols, 8), var(--sw));
     justify-content:center; gap:6px; }
   .sw { width:var(--sw); height:var(--sw); border-radius:50%; border:3px solid #fff; padding:0; cursor:pointer;
     box-shadow:0 0 0 1px rgba(0,0,0,.18); transition:transform .1s; }
   .sw.light { box-shadow:0 0 0 2px rgba(0,0,0,.45); }   /* cream, yellow...: a darker ring so they show on white */
   .sw.on { box-shadow:0 0 0 3px var(--ink); transform:scale(1.12); }
-  /* The palette picker pop-up: one card per artist, with the name and all its colours */
-  .palcard { display:block; width:100%; margin:8px 0 0; padding:10px 12px; border:none; border-radius:14px; cursor:pointer;
-    background:#fff; color:var(--ink); font:inherit; text-align:left; box-shadow:0 1px 4px rgba(0,0,0,.18); }
-  .palcard.on { box-shadow:0 0 0 3px var(--ink); }
-  .palcard b { display:block; font-family:'KidRound', ui-rounded, sans-serif; font-size:1.4rem; margin-bottom:6px; }
-  .palcard span { display:flex; flex-wrap:wrap; gap:4px; }
-  .palcard span i { width:22px; height:22px; border-radius:50%; box-shadow:0 0 0 1px rgba(0,0,0,.2); }
+  /* The artist picker pop-up: a grid of big round buttons, then the chosen artist's name, dates and fact */
+  .artists { display:grid; grid-template-columns:repeat(auto-fill, minmax(76px, 1fr)); gap:12px 6px; margin:12px 0 4px; }
+  .artbtn { display:flex; flex-direction:column; align-items:center; gap:4px; padding:0; border:none; background:none;
+    color:var(--ink); font:inherit; font-size:.8rem; font-weight:700; line-height:1.1; cursor:pointer; }
+  .artbtn .pie { position:relative; width:64px; height:64px; border:3px solid #fff; transition:transform .1s; }
+  .artbtn.on .pie { box-shadow:0 0 0 4px var(--ink); transform:scale(1.06); }
+  .artbtn svg { position:absolute; inset:16px; width:26px; height:26px; padding:3px; border-radius:50%;
+    background:#fff; fill:var(--ink); stroke:var(--ink); stroke-width:0; stroke-linecap:round; stroke-linejoin:round; }
+  .artinfo { margin-top:10px; padding:12px; border-radius:14px; background:var(--soft); }
+  .artinfo b { display:block; font-family:'KidRound', ui-rounded, sans-serif; font-size:1.4rem; }
+  .artinfo small { display:block; margin-top:2px; opacity:.75; }
+  .artinfo p { font-size:1.05rem; margin:8px 0; }
+  .artinfo .btns { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; }
+  /* The chosen artist's fact, one short line under the swatches */
+  .factline { display:flex; align-items:center; justify-content:center; gap:8px; width:min(100%, 600px); font-size:.85rem; min-height:36px; }
+  .factline span { overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  /* 🔊 buttons only show when the browser can talk (the "speech" class is added by the code) */
+  .say { display:none !important; }
+  body.speech .say { display:inline-flex !important; }
+  button.say.round { flex:none; width:36px; height:36px; min-height:0; padding:0; align-items:center; justify-content:center; font-size:1.1rem; }
   .cardhead { display:flex; align-items:center; justify-content:space-between; }
   .cardhead h2 { margin:0; font-size:1.3rem; }
   #palBox .card { max-height:90svh; overflow:auto; }
@@ -95,6 +110,10 @@
   .pic span { font-size:.9rem; font-weight:600; }
   .wordform { display:flex; gap:8px; padding:0 0 4px; width:min(100%, 640px); }
   .wordform input { flex:1; min-width:0; font:inherit; font-size:16px; padding:9px 14px; border-radius:999px; border:2px solid var(--soft); background:#fff; color:var(--ink); }
+  @media (max-width:380px) {   /* small phones: slightly smaller buttons so the row stays on one line */
+    .tool, .dot { width:40px; height:40px; } .palbtn .pie { width:30px; height:30px; }
+    .palbtn { padding:5px 10px 5px 6px; gap:6px; } .palbtn span { font-size:.9rem; }
+  }
 </style>
 </head>
 <body>
@@ -147,12 +166,18 @@
 
   <!-- The chosen palette's colours, full width -->
   <div class="palette" id="palette"></div>
+  <div class="factline" id="factLine"><span id="factText"></span><button class="t say round" id="factSay" aria-label="Listen">🔊</button></div>
   </div>
 
   <div class="overlay" id="palBox">
     <div class="card">
-      <div class="cardhead"><h2>Choose colours</h2><button class="t" id="closePal" aria-label="Close">✕</button></div>
-      <div id="palList"></div>
+      <div class="cardhead"><h2>Choose an artist</h2><button class="t" id="closePal" aria-label="Close">✕</button></div>
+      <div class="artists" id="palList"></div>
+      <div class="artinfo">
+        <b id="infoName"></b><small id="infoEra"></small>
+        <p id="infoFact"></p>
+        <div class="btns"><button class="t say" id="infoSay">🔊 Listen</button><button class="t big" id="palDone">🎨 Let's colour!</button></div>
+      </div>
     </div>
   </div>
 
@@ -176,28 +201,34 @@
     </div>
   </div>
 
+<script src="palettes.js"></script>
 <script>
 {
   const W = 600, H = 800, S = 1.5, CW = W * S, CH = H * S, N = CW * CH;
   const MIN_AREA = 600;   // smallest colourable area, in drawing units² (about a 25×25 square)
   const TAU = Math.PI * 2;
 
-  const COLORS = [
-    ['Red','#e53935'], ['Orange','#fb8c00'], ['Yellow','#fdd835'], ['Light green','#9ccc65'],
-    ['Green','#2e8b3e'], ['Turquoise','#26c6da'], ['Sky blue','#64b5f6'], ['Blue','#1e5bc6'],
-    ['Purple','#8e44ad'], ['Pink','#f48fb1'], ['Peach','#ffd2b0'], ['Tan','#d9ad74'],
-    ['Brown','#8d5a3b'], ['Light grey','#cfd3d8'], ['Dark grey','#7d838b'], ['Black','#26232a']
-  ];
-
-  // Colour palettes Frida can switch between (the round buttons at the top of the colouring screen).
-  // To add an artist: copy a line, give it a new id, a name and its colours as [name, hex].
-  const PALETTES = [
-    { id: 'classic', name: 'Classic', colors: COLORS },
-    { id: 'miro', name: 'Miró', colors: [
-      ['Miró Red','#D7262B'], ['Miró Blue','#1F4FA3'], ['Miró Yellow','#F7C518'], ['Miró Green','#2E8B3E'],
-      ['Miró Orange','#EE7623'], ['Miró Black','#111111'], ['Dream Blue','#3A7BD5'], ['Ochre','#C9A24B'],
-      ['Earth Brown','#7A4E2D'], ['Cream','#F3ECDD'] ] },
-  ];
+  // Colour palettes (artists) come from palettes.js, loaded just before this script: edit them there.
+  // If that file is missing, the game still works with these basic colours.
+  const PALS = (typeof PALETTES !== 'undefined' && PALETTES.length) ? PALETTES : [{ id: 'classic', name: 'Classic colours',
+    short: 'Classic', era: '', country: '', icon: 'drop', fact: '', colors: ['#e53935', '#fb8c00', '#fdd835', '#2e8b3e', '#1e5bc6', '#8e44ad', '#8d5a3b', '#26232a'] }];
+  const DEFAULT_PALETTE = 'kahlo';                         // used the very first time
+  const PALETTE_KEY = 'fridaland-colouring-palette';      // where her choice is saved (localStorage)
+  // The little drawings on the artists' round buttons (original shapes, 24 x 24 grid). "icon" in palettes.js picks one.
+  const PAL_ICONS = {
+    drop: '<path d="M12 2C12 2 5 10.5 5 15a7 7 0 0 0 14 0C19 10.5 12 2 12 2Z"/>',
+    portrait: '<ellipse cx="12" cy="12" rx="7.5" ry="10" fill="none" stroke-width="2.4"/><circle cx="12" cy="10" r="2.8"/><path d="M7.4 18.5Q12 12 16.6 18.5Z"/>',
+    wave: '<path d="M2 18C6 18 6 9 12 7.5C17 6.3 20 10 17 12.3C15 13.8 12.6 12.2 14.2 10.6" fill="none" stroke-width="2.6"/><path d="M2 21.5H22" fill="none" stroke-width="2.2"/>',
+    lily: '<path d="M12 13.5L21.6 11.2A9.6 8.4 0 1 0 21.6 15.8Z"/><path d="M12 9.5L9.2 4.2L12 6L14.8 4.2Z"/><path d="M12 9.5L8 7.2M12 9.5L16 7.2" fill="none" stroke="#fff" stroke-width="1.2"/>',
+    spiral: '<path d="M12.0 10.8 L12.4 10.7 L12.8 10.7 L13.2 10.9 L13.6 11.2 L13.9 11.6 L14.1 12.1 L14.1 12.7 L13.9 13.3 L13.6 13.9 L13.1 14.4 L12.4 14.7 L11.6 14.9 L10.8 14.8 L10.0 14.5 L9.3 14.0 L8.7 13.2 L8.4 12.3 L8.3 11.3 L8.5 10.3 L9.0 9.3 L9.7 8.4 L10.7 7.8 L11.9 7.5 L13.2 7.5 L14.4 7.9 L15.5 8.6 L16.4 9.6 L17.1 10.8 L17.4 12.2 L17.2 13.7 L16.7 15.1 L15.8 16.4 L14.5 17.4 L13.0 18.0 L11.4 18.2 L9.7 17.9 L8.1 17.2 L6.7 16.0 L5.7 14.5 L5.1 12.7 L5.0 10.8 L5.5 8.9 L6.4 7.2 L7.8 5.7 L9.6 4.7 L11.7 4.2 L13.8 4.3 L15.9 4.9 L17.8 6.1 L19.2 7.8 L20.2 9.9 L20.7 12.2 L20.4 14.5 L19.5 16.8 L18.1 18.8 L16.1 20.3 L13.8 21.2 L11.2 21.5 L8.6 21.1 L6.2 19.9" fill="none" stroke-width="2.2"/>',
+    leaf: '<path d="M12 1.5C14 5.5 18 5.5 17.5 9.5C21.5 10.5 19.5 15 15.5 14C16.5 18 13.5 20 12 22.5C10.5 20 7.5 18 8.5 14C4.5 15 2.5 10.5 6.5 9.5C6 5.5 10 5.5 12 1.5Z"/>',
+    cube: '<path d="M4 3.5H13V20.5H4Z" fill="none" stroke-width="2.2"/><path d="M9.5 7.5L21 12L9.5 19Z"/><circle cx="7.6" cy="9" r="1.6"/>',
+    rings: '<circle cx="12" cy="12" r="9.5" fill="none" stroke-width="2.2"/><circle cx="12" cy="12" r="5.8" fill="none" stroke-width="2.2"/><circle cx="12" cy="12" r="2.4"/>',
+    flower: '<circle cx="12" cy="5.5" r="3.6"/><circle cx="18.2" cy="10" r="3.6"/><circle cx="15.8" cy="17.3" r="3.6"/><circle cx="8.2" cy="17.3" r="3.6"/><circle cx="5.8" cy="10" r="3.6"/><circle cx="12" cy="12" r="2.6" fill="#fff"/>',
+    star: '<path d="M8 2L9.9 7.6L15.5 8L11 11.5L12.6 17L8 13.8L3.4 17L5 11.5L.5 8L6.1 7.6Z"/><path d="M17.5 12.5A5 5 0 1 0 22.5 19.5A4 4 0 1 1 17.5 12.5Z"/>',
+    grid: '<rect x="2.5" y="2.5" width="8.5" height="8.5" rx="1"/><rect x="13" y="2.5" width="8.5" height="8.5" rx="1" fill="none" stroke-width="2"/><rect x="2.5" y="13" width="8.5" height="8.5" rx="1" fill="none" stroke-width="2"/><rect x="13" y="13" width="8.5" height="8.5" rx="1"/>',
+    dots: '<circle cx="9.5" cy="10" r="6"/><circle cx="19" cy="5" r="2.4"/><circle cx="19.5" cy="13.5" r="2"/><circle cx="14.5" cy="20" r="2.4"/><circle cx="5" cy="20" r="1.8"/>',
+  };
 
   // ================= Shape builders =================
   const P = d => new Path2D(d);
@@ -2949,7 +2980,7 @@
 
   let setMode, sizes;
   let mode = 'fill', size = 18;   // mode: 'fill', 'brush' or 'erase'
-  const toolColor = { fill: COLORS[0][1], brush: COLORS[0][1] };   // Fill and Brush each keep their own colour
+  const toolColor = { fill: PALS[0].colors[0], brush: PALS[0].colors[0] };   // set again below from the starting palette   // Fill and Brush each keep their own colour
   const pushUndo = () => { undo.push(cctx.getImageData(0, 0, CW, CH)); if (undo.length > 8) undo.shift(); };
   const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const paint = () => mode === 'erase' ? '#ffffff' : toolColor[mode];
@@ -3006,7 +3037,7 @@
 
   // ================= Controls =================
   const pal = document.getElementById('palette'), palBox = document.getElementById('palBox'), palList = document.getElementById('palList');
-  const pie = p => { const c = p.colors.slice(0, 4).map(x => x[1]); return `conic-gradient(${c[0]} 0 25%, ${c[1]} 0 50%, ${c[2]} 0 75%, ${c[3]} 0)`; };
+  const pie = p => { const c = p.colors.slice(0, 4); return `conic-gradient(${c[0]} 0 25%, ${c[1]} 0 50%, ${c[2]} 0 75%, ${c[3]} 0)`; };
   // Picking a colour while the eraser is on goes back to the last painting tool (fill or brush).
   // A colour goes to the active tool only. With the eraser on, it goes to the last painting tool, which comes back.
   const setColor = hex => { if (mode === 'erase') setMode(lastPaint); toolColor[mode] = hex; showColors(); };
@@ -3017,45 +3048,78 @@
     const hex = mode === 'erase' ? null : toolColor[mode];
     pal.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', s.dataset.hex === hex));
   }
-  // Spread the swatches over as few rows as possible, the same number in each row (e.g. Miró: 5 + 5),
-  // keeping each swatch between 36 and 42px wide so it stays easy to tap.
+  // Spread the swatches over as few rows as possible, the same number in each row (e.g. 9 swatches: 5 + 4),
+  // keeping each swatch between 38 and 48px wide: big and round, easy for small fingers.
   function fitSwatches() {
     const n = pal.children.length, w = pal.clientWidth, gap = 6;
     if (!n || !w) return;
     for (let rows = 1; ; rows++) {
       const cols = Math.ceil(n / rows), sw = (w - (cols - 1) * gap) / cols;
-      if (sw >= 36 || cols === 1) { pal.style.setProperty('--cols', cols); pal.style.setProperty('--sw', Math.min(42, Math.floor(sw)) + 'px'); return; }
+      if (sw >= 38 || cols === 1) { pal.style.setProperty('--cols', cols); pal.style.setProperty('--sw', Math.min(48, Math.floor(sw)) + 'px'); return; }
     }
   }
   new ResizeObserver(fitSwatches).observe(pal);   // also runs when the colouring screen appears
   const isLight = hex => { const [r, g, b] = hexRgb(hex); return 0.299 * r + 0.587 * g + 0.114 * b > 185; };
+  // White and black are always there: added after the artist's colours unless the palette already has them.
+  const lum = hex => { const [r, g, b] = hexRgb(hex); return 0.299 * r + 0.587 * g + 0.114 * b; };
+  const withBW = cs => [...cs, ...(cs.some(c => lum(c) > 248) ? [] : ['#ffffff']), ...(cs.some(c => lum(c) < 40) ? [] : ['#111111'])];
+  const nameOf = hex => lum(hex) > 248 ? 'White' : lum(hex) < 40 ? 'Black' : 'Colour ' + hex;
+  const eraOf = p => [p.era, p.country].filter(Boolean).join(' · ');
+
+  // The browser reads facts aloud (speechSynthesis). The 🔊 buttons only show if it has a voice.
+  let voice = null, curPal = PALS[0];
+  const canTalk = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+  const pickVoice = () => {
+    try {
+      const vs = speechSynthesis.getVoices();
+      voice = vs.find(v => v.lang === 'en-GB') || vs.find(v => /^en/i.test(v.lang)) || vs[0] || null;
+    } catch (_) { voice = null; }
+    document.body.classList.toggle('speech', !!voice);
+  };
+  if (canTalk) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (_) {} }
+  const say = text => {
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); if (voice) { u.voice = voice; u.lang = voice.lang; } u.rate = .9; speechSynthesis.speak(u); } catch (_) {}
+  };
+  const sayFact = () => say(curPal.short === 'Classic' ? curPal.fact : curPal.name + '. ' + curPal.fact);
+  document.getElementById('factSay').onclick = sayFact;
+  document.getElementById('infoSay').onclick = sayFact;
+
   function showPalette(p) {
+    curPal = p;
     pal.innerHTML = '';
-    p.colors.forEach(([name, hex]) => {
+    withBW(p.colors).forEach(hex => {
       const b = document.createElement('button');
       b.className = 'sw' + (isLight(hex) ? ' light' : ''); b.dataset.hex = hex;
-      b.style.background = hex; b.title = name; b.setAttribute('aria-label', name);
+      b.style.background = hex; b.title = nameOf(hex); b.setAttribute('aria-label', nameOf(hex));
       b.onclick = () => setColor(hex);
       pal.appendChild(b);
     });
-    showColors();   // switching palette keeps each tool's colour
+    showColors();   // switching palette keeps each tool's colour, and what is painted stays as it is
     fitSwatches();
     document.getElementById('palPie').style.background = pie(p);
-    document.getElementById('palName').textContent = p.name;
-    palList.querySelectorAll('.palcard').forEach(b => b.classList.toggle('on', b.dataset.id === p.id));
-    try { localStorage.setItem('cb-palette', p.id); } catch (_) {}
+    document.getElementById('palName').textContent = p.short;
+    // the fact, under the swatches and in the pop-up
+    $id('factText').textContent = p.fact;   // the artist's name is already on the palette button
+    $id('factLine').style.visibility = p.fact ? 'visible' : 'hidden';
+    $id('infoName').textContent = p.name; $id('infoEra').textContent = eraOf(p); $id('infoFact').textContent = p.fact;
+    palList.querySelectorAll('.artbtn').forEach(b => b.classList.toggle('on', b.dataset.id === p.id));
+    try { localStorage.setItem(PALETTE_KEY, p.id); } catch (_) {}
   }
-  // The picker pop-up: one card per palette. Tapping a card picks it and closes the pop-up.
-  PALETTES.forEach(p => {
+  const $id = id => document.getElementById(id);
+  // The picker pop-up: one big round button per artist (colour pie + little drawing).
+  // Tapping one changes the colours straight away and shows the artist's fact; the pop-up stays open to browse.
+  PALS.forEach(p => {
     const b = document.createElement('button');
-    b.className = 'palcard'; b.dataset.id = p.id;
-    b.innerHTML = `<b>${p.name}</b><span>${p.colors.map(c => `<i style="background:${c[1]}"></i>`).join('')}</span>`;
-    b.onclick = () => { showPalette(p); palBox.classList.remove('show'); };
+    b.className = 'artbtn'; b.dataset.id = p.id; b.title = p.name;
+    b.innerHTML = `<i class="pie" style="background:${pie(p)}"><svg viewBox="0 0 24 24" aria-hidden="true">${PAL_ICONS[p.icon] || PAL_ICONS.drop}</svg></i><span>${p.short}</span>`;
+    b.onclick = () => showPalette(p);
     palList.appendChild(b);
   });
+  const closePal = () => { palBox.classList.remove('show'); try { speechSynthesis.cancel(); } catch (_) {} };
   document.getElementById('palBtn').onclick = () => palBox.classList.add('show');
-  document.getElementById('closePal').onclick = () => palBox.classList.remove('show');
-  palBox.onclick = e => { if (e.target === palBox) palBox.classList.remove('show'); };   // tap outside the card closes it too
+  document.getElementById('closePal').onclick = closePal;
+  document.getElementById('palDone').onclick = closePal;
+  palBox.onclick = e => { if (e.target === palBox) closePal(); };   // tap outside the card closes it too
   const fillBtn = document.getElementById('fillBtn'), brushBtn = document.getElementById('brushBtn');
   const eraseBtn = document.getElementById('eraseBtn'); sizes = document.getElementById('sizes');
   const sizeCycle = document.getElementById('sizeCycle');
@@ -3069,8 +3133,12 @@
   fillBtn.onclick = () => setMode('fill');
   brushBtn.onclick = () => setMode('brush');
   eraseBtn.onclick = () => setMode('erase');
-  let savedPal = null; try { savedPal = localStorage.getItem('cb-palette'); } catch (_) {}
-  showPalette(PALETTES.find(p => p.id === savedPal) || PALETTES[0]);
+  // Start with the saved palette (or the old 'cb-palette' save from before), else Frida Kahlo
+  let savedPal = null;
+  try { savedPal = localStorage.getItem(PALETTE_KEY) || localStorage.getItem('cb-palette'); localStorage.removeItem('cb-palette'); } catch (_) {}
+  const startPal = PALS.find(p => p.id === savedPal) || PALS.find(p => p.id === DEFAULT_PALETTE) || PALS[0];
+  toolColor.fill = toolColor.brush = startPal.colors[0];
+  showPalette(startPal);
   const SIZES = [[8, 8, 'Thin'], [18, 14, 'Medium'], [34, 22, 'Thick']];   // [brush size, dot size on the button, name]
   let sizeIx = 1;
   const setSize = i => {
