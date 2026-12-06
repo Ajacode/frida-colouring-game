@@ -2370,6 +2370,260 @@
     },
   };
 
+  // ================= Animaux sauvages (Frida's frogs) =================
+  // Copied from the sketches Frida and Papa drew, in assets/sketches/:
+  // coccinelle_montagne, deux_coccinelle, grenouille_coccinelle, grenouille_fache, grenouille_lac, grenouille_papillon (.jpg)
+  // Change the set name and page names here, nowhere else.
+  const WILD_NAMES = {
+    set: '🐸 Animaux sauvages',
+    mountain: 'Grenouille montagne', two: 'Deux grenouilles', ladybug: 'Grenouille coccinelle',
+    angry: 'Grenouille fâchée', lake: 'Grenouille au lac', butterfly: 'Grenouille papillon',
+  };
+
+  // --- Helpers for the frogs (they reuse hand, pointy, wob, spiral, wflower... from Monstres and Insectes) ---
+  // Pointed leaf shape from point a to point b, w wide: long ears, pointed arms, leaves
+  const leaf = (a, b, w, seed = 1) => {
+    const [x1, y1] = a, [x2, y2] = b, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, L = Math.hypot(x2 - x1, y2 - y1) || 1;
+    const nx = -(y2 - y1) / L * w, ny = (x2 - x1) / L * w, r = wobbler(seed), k1 = 1 + r() * .3, k2 = 1 + r() * .3;
+    return P(`M ${f1(x1)} ${f1(y1)} Q ${f1(mx + nx * k1)} ${f1(my + ny * k1)} ${f1(x2)} ${f1(y2)} Q ${f1(mx - nx * k2)} ${f1(my - ny * k2)} ${f1(x1)} ${f1(y1)} Z`);
+  };
+  // Ladybug: round body split down the middle, black head and dots, little legs. rot turns it (head points up at 0).
+  const lbug = (h, x, y, r, seed, rot = 0, wing = false) => {
+    const c = Math.cos(rot), s = Math.sin(rot), T = (dx, dy) => [x + dx * c - dy * s, y + dx * s + dy * c];
+    [-1, 1].forEach(sd => [-.45, .05, .5].forEach((k, i) => h.line(hand([T(sd * r * .7, k * r), T(sd * r * 1.15, k * r + r * .05), T(sd * r * 1.45, k * r * 1.3 + r * .2)],
+      { closed: false, seed: seed + i + sd * 3, jit: 1.5 }))));
+    if (wing) h.sh(wob(...T(r * 1.45, -r * .3), r * .9, r * .52, seed + 7, rot - .45));            // one open wing
+    h.dark(wob(...T(0, -r * .95), r * .45, r * .36, seed + 8, rot));                               // head
+    const body = wob(x, y, r, r * 1.08, seed + 9, rot);
+    h.sh(body);
+    h.clipped(body, `M ${T(0, -r * 1.2).map(f1).join(' ')} L ${T(0, r * 1.2).map(f1).join(' ')}`);   // line between the wing cases
+    [[-.48, -.3], [.48, -.3], [-.42, .4], [.44, .42]].forEach(([dx, dy]) => h.dark(circ(...T(dx * r, dy * r), r * .16)));
+  };
+  // Round flower (or sun) with a dark centre and thin lines all around
+  const dflower = (h, x, y, r, seed, n = 10, len = 1.7) => {
+    const rnd = wobbler(seed);
+    for (let i = 0; i < n; i++) {
+      const a = i * TAU / n + rnd() * .35, l = len + rnd() * .3;
+      h.line(`M ${f1(x + r * .9 * Math.cos(a))} ${f1(y + r * .9 * Math.sin(a))} L ${f1(x + r * l * Math.cos(a))} ${f1(y + r * l * Math.sin(a))}`);
+    }
+    h.sh(wob(x, y, r, r * .92, seed + 1)); h.dark(wob(x, y, r * .45, r * .42, seed + 2));
+  };
+  // Eye: wobbly white oval with a black pupil
+  const fEye = (h, x, y, rx, ry, seed, px = 0, py = 0, pr = .45) => {
+    h.sh(wob(x, y, rx, ry, seed)); h.dark(circ(x + px, y + py, Math.min(rx, ry) * pr));
+  };
+
+  const SAUVAGES = {
+    // 1. Frog on a log next to a mountain ("coccinelle_montagne.jpg")
+    mountain(h) {
+      const { sh, line, dark, clipped } = h;
+      // mountains: a small one behind, then the tall rounded peak with a wavy snow cap
+      sh(hand([[372, 690], [376, 560], [392, 460], [420, 405], [450, 430], [466, 540], [470, 690]], { seed: 601, jit: 3 }));
+      const mt = hand([[452, 690], [454, 520], [462, 350], [480, 225], [516, 165], [556, 205], [574, 330], [580, 500], [584, 690]], { seed: 602, jit: 3 });
+      sh(mt);
+      clipped(mt, 'M 430 286' + wavy(430, 600, 286, 7, 26));
+      // the log, with its cut end on the right, and three splash lines
+      sh(hand([[44, 694], [110, 680], [300, 678], [470, 682], [530, 686], [536, 724], [530, 758], [300, 764], [110, 760], [50, 748], [30, 722]], { seed: 603, jit: 3 }));
+      sh(wob(530, 722, 15, 38, 604));
+      line('M 552 730 L 590 702'); line('M 554 748 L 594 724'); line('M 552 766 L 590 748');
+      // little bug at the left end of the log
+      stroke3(h, [58, 660], [48, 640], [38, 616], 605); stroke3(h, [78, 656], [84, 634], [92, 612], 606);
+      sh(wob(68, 676, 30, 19, 607, -.08)); dark(circ(52, 672, 5));
+      // the frog: ears (or arms), C-shaped arm and little leg behind the body
+      sh(leaf([205, 345], [72, 180], 46, 608)); sh(leaf([322, 345], [432, 182], 46, 609));
+      sh(band([[150, 500], [114, 502], [100, 528], [114, 554], [150, 556]], [12, 13, 13, 13, 12], 610));
+      sh(band([[330, 620], [348, 660], [360, 692]], [11, 12, 12], 611));
+      sh(wob(235, 545, 118, 124, 612));                                                          // body
+      sh(hand([[140, 722], [142, 664], [180, 632], [222, 660], [226, 722]], { seed: 613, jit: 2 })); // arch legs on the log
+      sh(hand([[238, 726], [242, 678], [276, 656], [306, 676], [310, 726]], { seed: 614, jit: 2 }));
+      sh(wob(262, 350, 88, 82, 615));                                                            // head
+      fEye(h, 220, 248, 42, 54, 616, -4, -18, .55); fEye(h, 306, 244, 44, 52, 617, 4, -18, .55);  // big bulging eyes
+      line(hand([[228, 368], [248, 384], [268, 374], [290, 386], [312, 372]], { closed: false, seed: 618, jit: 2 })); // wavy mouth
+      line('M 218 358 L 238 378 M 238 358 L 218 378'); line('M 302 362 L 322 382 M 322 362 L 302 382');   // crosses
+    },
+
+    // 2. Two frogs asleep on a bed under the moon ("deux_coccinelle.jpg", turned so the moon is at the top)
+    two(h) {
+      const { sh, line, dark, tube } = h;
+      sh(crescent(130, 190, 74, 166, 182, 64));                                                 // moon
+      [[220, 104], [298, 92], [376, 80], [454, 68]].forEach(([x, y], i) =>                       // ZZZZ
+        tube(hand([[x, y], [x + 54, y + 2], [x + 2, y + 58], [x + 56, y + 56]], { closed: false, seed: 621 + i, jit: 2 }), 16));
+      lbug(h, 390, 290, 50, 625, .35);                                                           // ladybug
+      // butterfly
+      stroke3(h, [208, 362], [196, 330], [184, 306], 631); stroke3(h, [226, 362], [236, 330], [246, 304], 632);
+      tip(h, 182, 290, 633); tip(h, 248, 288, 634);
+      sh(wob(184, 388, 36, 28, 635, -.3)); sh(wob(190, 438, 30, 26, 636, .3));
+      sh(wob(256, 384, 36, 28, 637, .3)); sh(wob(248, 434, 30, 26, 638, -.3));
+      [[180, 388], [192, 438], [258, 384], [246, 434]].forEach(([x, y]) => dark(circ(x, y, 8)));
+      sh(wob(218, 406, 13, 44, 639));
+      // spider hanging from its thread
+      const SX = 492, SY = 586, legs = [.15, .9, 1.65, 2.4];                                    // the 4 lines make 8 legs
+      dark(circ(SX, 430, 8)); line(hand([[SX, 430], [SX - 2, 480], [SX, 526]], { closed: false, seed: 641, jit: 1.5 }));
+      legs.forEach((a, i) => {                                                                   // legs stick out on both sides
+        const dx = Math.cos(a) * 84, dy = Math.sin(a) * 88;
+        line(hand([[SX - dx, SY - dy], [SX - dx * .7, SY - dy * .7 - 8], [SX + dx * .7, SY + dy * .7 - 8], [SX + dx, SY + dy]], { closed: false, seed: 642 + i, jit: 3 }));
+      });
+      const sp = wob(SX, SY, 48, 58, 646); sh(sp);
+      legs.forEach(a => h.clipped(sp, `M ${f1(SX - Math.cos(a) * 70)} ${f1(SY - Math.sin(a) * 70)} L ${f1(SX + Math.cos(a) * 70)} ${f1(SY + Math.sin(a) * 70)}`)); // legs cross the body
+      dark(circ(SX, SY, 10));
+      // the bed
+      sh(hand([[22, 708], [150, 698], [300, 696], [450, 698], [578, 706], [590, 738], [576, 772], [300, 780], [28, 774], [10, 742]], { seed: 651, jit: 3 }));
+      // frog with big round eyes (left)
+      sh(leaf([124, 640], [64, 612], 26, 652)); sh(leaf([178, 640], [236, 612], 26, 653));       // pointed arms
+      sh(wob(150, 656, 50, 44, 654));                                                            // body
+      sh(wob(128, 704, 22, 14, 655)); sh(wob(174, 704, 22, 14, 656));                            // feet
+      sh(wob(150, 568, 56, 48, 657));                                                            // head
+      sh(wob(122, 528, 26, 26, 658)); sh(wob(178, 526, 26, 26, 659));                            // eyes on top
+      line('M 108 530 Q 122 544 136 530'); line('M 164 528 Q 178 542 192 528');                 // shut, fast asleep
+      line('M 128 586 Q 150 604 172 586');
+      // frog with pointed ears (right)
+      sh(leaf([300, 550], [262, 488], 30, 661)); sh(leaf([340, 550], [382, 488], 30, 662));       // ears
+      sh(leaf([304, 648], [238, 620], 30, 663)); sh(leaf([340, 648], [406, 620], 30, 664));       // pointed arms
+      sh(wob(322, 656, 48, 44, 665));
+      sh(wob(302, 704, 22, 14, 666)); sh(wob(344, 704, 22, 14, 667));
+      sh(wob(320, 570, 52, 46, 668));
+      line('M 290 562 Q 302 574 314 562'); line('M 326 562 Q 338 574 350 562');                 // closed eyes
+      line('M 302 592 Q 320 606 338 592');
+    },
+
+    // 3. Frog, a big scribbly flower and three ladybugs ("grenouille_coccinelle.jpg")
+    ladybug(h) {
+      const { sh, line, dark } = h;
+      // stem and branch first, the flower sits on top
+      line(hand([[200, 340], [228, 540], [256, 742]], { closed: false, seed: 701, jit: 2 }));
+      line(hand([[290, 230], [380, 175], [450, 128]], { closed: false, seed: 702, jit: 2 }));
+      lbug(h, 474, 110, 38, 703, .6);                                                            // ladybug at the end of the branch
+      // the flower: loops of petals in two rings, then a spiral centre
+      const rnd = wobbler(704);
+      for (let i = 0; i < 8; i++) {
+        const a = i * TAU / 8 + rnd() * .3;
+        sh(wob(190 + 82 * Math.cos(a), 245 + 70 * Math.sin(a), 52, 40, 705 + i, a + .9));
+      }
+      for (let i = 0; i < 5; i++) {
+        const a = .4 + i * TAU / 5 + rnd() * .3;
+        sh(wob(190 + 40 * Math.cos(a), 245 + 34 * Math.sin(a), 38, 30, 715 + i, a + 1.2));
+      }
+      sh(wob(190, 245, 32, 30, 721)); line(spiral(190, 245, 26, 1.8, 2));
+      lbug(h, 230, 560, 32, 722, -.2, true);                                                      // ladybug on the stem, one wing open
+      // the frog: ears in a V with a dark mark inside
+      sh(leaf([398, 360], [330, 220], 44, 731)); sh(leaf([446, 360], [540, 232], 44, 732));
+      dark(leaf([380, 330], [358, 280], 9, 733)); dark(leaf([462, 330], [488, 286], 9, 734));
+      sh(wob(548, 616, 34, 16, 735, -.35));                                                       // leg sticking out on the right
+      sh(wob(528, 528, 19, 18, 736));                                                             // little loop arm
+      sh(band([[368, 572], [358, 640], [380, 690], [404, 712]], [9, 13, 13, 10], 737));          // curved leg on the left, along the body
+      sh(hand([[388, 690], [420, 694], [416, 734], [390, 736]], { seed: 738, jit: 2 }));           // feet
+      sh(hand([[466, 690], [496, 688], [502, 726], [474, 730]], { seed: 739, jit: 2 }));
+      sh(wob(442, 585, 86, 110, 740));                                                           // body
+      sh(wob(424, 402, 62, 56, 741));                                                            // head
+      fEye(h, 400, 390, 19, 20, 742, 2, 2, .35); fEye(h, 444, 386, 19, 20, 743, 2, 2, .35);
+      line(spiral(424, 428, 16, 1.6, 1));                                                        // spiral nose and mouth
+      lbug(h, 546, 738, 26, 744, 1.4);                                                            // ladybug by the right foot
+    },
+
+    // 4. Angry frog and a sad friend in the kitchen ("grenouille_fache.jpg")
+    angry(h) {
+      const { sh, line, dark } = h;
+      // chimney (behind the roof), house, then the smoke
+      sh(pointy([[236, 250], [270, 270], [326, 150], [306, 138]], { seed: 801, bow: 3 }));
+      sh(pointy([[86, 752], [22, 420], [144, 320], [200, 122], [254, 268], [396, 214], [334, 286], [404, 344], [586, 612]], { seed: 802, bow: 14 }));
+      const coil = [];
+      for (let i = 0; i <= 200; i++) {                                                           // 4 big loops, spaced so they don't touch
+        const t = i / 200 * 4 * TAU, w = 1 + .08 * Math.sin(i * .21);
+        coil.push([340 + i * 1.04 - 25 * w * Math.sin(t), 130 - i * .12 - 32 * w * Math.cos(t)]);
+      }
+      line(P('M ' + pts2d(coil).join(' L ')));
+      sh(leaf([544, 104], [596, 88], 34, 803));                                                   // the smoke ends in a pointed oval
+      // angry frog
+      sh(leaf([126, 476], [42, 512], 30, 811)); sh(leaf([230, 506], [304, 532], 28, 812));        // pointed arms
+      sh(wob(132, 552, 24, 21, 813)); sh(wob(210, 558, 24, 21, 814));                            // feet
+      sh(wob(180, 488, 80, 58, 815, -.08));                                                      // body
+      sh(wob(166, 506, 38, 28, 816, -.2));                                                       // belly patch with dots
+      [[150, 498], [168, 492], [186, 500], [156, 516], [176, 520], [192, 512]].forEach(([x, y]) => dark(circ(x, y, 3.5)));
+      dark(pointy([[232, 368], [244, 300], [256, 368]], { seed: 817, bow: 2 }));                  // black pointy horn
+      dark(leaf([272, 398], [306, 386], 14, 818));                                               // small dark ear
+      sh(wob(246, 408, 48, 42, 819, .15));                                                       // head
+      fEye(h, 230, 410, 16, 17, 820, 2, 3, .3); fEye(h, 264, 414, 16, 17, 821, -2, 3, .3);
+      line('M 212 382 L 240 392'); line('M 284 386 L 256 396');                                  // angry eyebrows
+      line('M 230 436 L 238 430 L 246 438 L 254 431 L 262 438');                                 // grumpy mouth
+      // sad friend standing on a flat triangle
+      sh(pointy([[280, 652], [452, 606], [428, 646]], { seed: 831, bow: 3 }));
+      sh(wob(310, 590, 26, 15, 832, -.3)); sh(wob(408, 582, 26, 15, 833, .3));                   // short arms
+      sh(wob(359, 600, 42, 36, 834));
+      sh(wob(362, 534, 34, 32, 835));
+      dark(circ(350, 526, 4.5)); dark(circ(374, 526, 4.5));
+      line('M 346 552 Q 362 538 378 552');                                                       // frown
+      // kitchen sink on the wall, with a rounded tap
+      sh(hand([[446, 508], [444, 480], [464, 466], [484, 480], [482, 508]], { seed: 841, jit: 1.5 }));
+      sh(pointy([[420, 506], [500, 506], [516, 546], [480, 568], [434, 560]], { seed: 842, bow: 6 }));
+    },
+
+    // 5. Frog by the lake, fish, flowers and reeds ("grenouille_lac.jpg")
+    lake(h) {
+      const { sh, line, dark } = h;
+      dflower(h, 70, 380, 30, 901); dflower(h, 556, 256, 24, 902);                                // round flowers with dark centres
+      line(hand([[262, 340], [264, 290], [262, 250]], { closed: false, seed: 903, jit: 2 }));     // stem from the lake
+      wflower(h, 262, 216, 25, 5, 904);
+      wflower(h, 160, 300, 21, 4, 905); wflower(h, 556, 564, 21, 4, 906); wflower(h, 410, 690, 23, 4, 907);
+      // the lake: flat top, round bottom
+      sh(hand([[206, 344], [380, 344], [560, 352], [556, 450], [500, 560], [400, 618], [300, 600], [226, 520], [204, 430]], { seed: 908, jit: 3 }));
+      // two fish: big eye with a black pupil, square tail
+      sh(pointy([[296, 410], [338, 420], [338, 448], [296, 456]], { seed: 909, bow: 2 })); fEye(h, 352, 434, 26, 24, 910, 6, 0, .4);
+      sh(pointy([[442, 490], [490, 478], [490, 512], [442, 512]], { seed: 911, bow: 2 })); fEye(h, 426, 500, 26, 24, 912, -6, 0, .4);
+      // ripples
+      [[130, 470, 70], [146, 500, 66], [120, 532, 60]].forEach(([x, y, w], i) => line(hand([[x, y], [x + w / 2, y - 3], [x + w, y + 2]], { closed: false, seed: 913 + i, jit: 1.5 })));
+      [[568, 404, 26], [570, 430, 24], [566, 456, 22]].forEach(([x, y, w], i) => line(`M ${x} ${y} L ${x + w} ${y - 4}`));
+      // reeds: arches with round tips
+      line(hand([[180, 770], [184, 680], [208, 640], [230, 690], [232, 770]], { closed: false, seed: 917, jit: 2 }));
+      line(hand([[256, 770], [262, 700], [290, 636], [312, 660], [312, 700]], { closed: false, seed: 918, jit: 2 }));
+      [[180, 770], [232, 770], [256, 770], [312, 702]].forEach(([x, y]) => dark(circ(x, y, 8)));
+      // the frog, sitting on the edge of the lake
+      sh(leaf([372, 296], [326, 262], 26, 921)); sh(leaf([372, 328], [322, 318], 24, 922));       // small leaves
+      sh(leaf([464, 158], [432, 40], 34, 923));                                                  // one tall ear
+      sh(wob(422, 338, 26, 13, 924)); sh(wob(474, 338, 26, 13, 925));                            // feet
+      sh(wob(444, 270, 58, 60, 926));                                                            // body
+      sh(pointy([[500, 132], [566, 154], [500, 182]], { seed: 927, bow: 3 }));                   // pointed beak
+      sh(wob(476, 160, 42, 40, 928));                                                            // head
+      fEye(h, 480, 154, 20, 20, 929, 4, 0, .5);
+    },
+
+    // 6. Frog with very long ears, a butterfly, flowers and a little sun ("grenouille_papillon.jpg")
+    butterfly(h) {
+      const { sh, line, dark } = h;
+      dflower(h, 72, 200, 22, 951, 8, 1.8);                                                       // little sun
+      line(hand([[60, 760], [200, 712], [340, 718], [440, 756]], { closed: false, seed: 952, jit: 2 })); // the ground
+      // grass dashes around the bottom of the frog
+      const rnd = wobbler(953);
+      for (let row = 0; row < 3; row++) for (let i = 0; i < 9; i++) {                            // three loose rows fanning out
+        const a = .35 + i * .3 + rnd() * .12, r = 130 + row * 62 + rnd() * 20, x = 186 + r * Math.cos(a) * 1.15, y = 440 + r * Math.sin(a) * .9;
+        if (Math.abs(x - 206) < 34 && y > 560) continue;                                         // leave room for the stem
+        line(`M ${f1(x)} ${f1(y)} L ${f1(x + 24 * Math.cos(a))} ${f1(y + 24 * Math.sin(a))}`);
+      }
+      // flowers
+      wflower(h, 364, 240, 25, 5, 954); wflower(h, 396, 372, 25, 5, 955);
+      line(hand([[208, 600], [204, 640], [206, 680]], { closed: false, seed: 956, jit: 2 })); wflower(h, 206, 700, 25, 5, 957);
+      // butterfly
+      stroke3(h, [508, 212], [496, 170], [488, 134], 961); stroke3(h, [512, 212], [548, 166], [576, 138], 962);
+      dark(circ(488, 130, 9)); dark(circ(578, 134, 9));
+      sh(heart(476, 236, 34));                                                                   // heart-like wing on the left
+      sh(wob(472, 312, 30, 26, 963));
+      sh(wob(540, 248, 24, 22, 964)); sh(wob(536, 296, 20, 20, 965));                            // smaller wings on the right
+      sh(wob(510, 280, 10, 70, 966));                                                            // thin body
+      // the frog: long ears behind the head
+      sh(leaf([200, 150], [40, 112], 46, 971)); sh(leaf([250, 142], [446, 118], 44, 972));
+      dark(leaf([156, 136], [116, 126], 9, 973)); dark(leaf([300, 132], [342, 128], 9, 974));
+      sh(puffy(104, 282, 40, 30, 3, 975).path);                                                  // cloud-shaped arm
+      sh(leaf([120, 380], [42, 398], 30, 976));                                                  // pointed arm
+      sh(hand([[256, 312], [306, 308], [310, 346], [262, 354]], { seed: 977, jit: 2 }));         // small arm on the right
+      sh(wob(140, 446, 30, 24, 978)); sh(wob(232, 450, 30, 24, 979));                            // rounded feet
+      sh(wob(186, 336, 98, 112, 980));                                                           // body
+      sh(wob(194, 352, 44, 60, 981, .1));                                                        // belly patch with dots
+      [[178, 320], [206, 330], [186, 352], [214, 366], [180, 384], [204, 396]].forEach(([x, y]) => dark(circ(x, y, 4)));
+      sh(wob(226, 160, 52, 56, 982));                                                            // head
+      fEye(h, 206, 150, 18, 20, 983, 2, 2, .3); fEye(h, 248, 148, 18, 20, 984, 2, 2, .3);
+      line('M 200 186 L 214 180 L 226 190 L 238 180 L 252 186');                                 // wide mouth
+    },
+  };
+
   // ================= Catalogue (add new sets here) =================
   const CATALOG = [
     { id: 'monstres', name: '👾 Monstres', items: [
@@ -2386,6 +2640,14 @@
       { id: 'i-rainbow', name: INSECT_NAMES.rainbow, draw: INSECTES.rainbow },
       { id: 'i-sunny',   name: INSECT_NAMES.sunny,   draw: INSECTES.sunny },
       { id: 'i-perched', name: INSECT_NAMES.perched, draw: INSECTES.perched },
+    ] },
+    { id: 'sauvages', name: WILD_NAMES.set, items: [
+      { id: 'j-mountain',  name: WILD_NAMES.mountain,  draw: SAUVAGES.mountain },
+      { id: 'j-two',       name: WILD_NAMES.two,       draw: SAUVAGES.two },
+      { id: 'j-ladybug',   name: WILD_NAMES.ladybug,   draw: SAUVAGES.ladybug },
+      { id: 'j-angry',     name: WILD_NAMES.angry,     draw: SAUVAGES.angry },
+      { id: 'j-lake',      name: WILD_NAMES.lake,      draw: SAUVAGES.lake },
+      { id: 'j-butterfly', name: WILD_NAMES.butterfly, draw: SAUVAGES.butterfly },
     ] },
     { id: 'princesses', name: '👑 Princesses', items: [
       { id: 'p-star',   name: 'Star Princess',   draw: princess({ hair: 'long',  dress: 'scallop', acc: 'wand',    bg: 'castle' }) },
@@ -2508,7 +2770,7 @@
   // To add an activity: add a line here. "cover" is the picture shown on its card.
   const ACTIVITIES = [
     { id: 'colour', name: '🎨 Colouring', cover: 'p-star',
-      sets: ['monstres', 'insectes', 'princesses', 'creatures', 'family', 'vehicles', 'pets', 'ocean', 'farm', 'dino', 'robots', 'architecture'] },
+      sets: ['monstres', 'insectes', 'sauvages', 'princesses', 'creatures', 'family', 'vehicles', 'pets', 'ocean', 'farm', 'dino', 'robots', 'architecture'] },
     { id: 'write', name: '✏️ Writing', cover: 'w-frida',
       sets: ['words', 'abc', 'cursive'] },
   ];
