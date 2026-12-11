@@ -180,10 +180,21 @@
   /* Undo / Start over / Save: round icon buttons at the top right of the colouring screen */
   .acts { display:flex; gap:6px; flex:none; }
   .acts button.t { min-width:44px; min-height:44px; padding:8px 10px; font-size:1.1rem; }
-  button.back { min-height:56px; min-width:56px; padding:12px 20px; font-size:1.15rem; font-weight:700;
-    background:var(--ink); color:var(--cream); flex:none; }
-  .grid.two { grid-template-columns:repeat(2, 1fr); width:min(100%, 640px); overflow:visible; padding:4px 0 18px; }
-  .grid.two .pic span { font-size:1.05rem; }
+  /* Back: the same round button with a drawn arrow on every screen (DESIGN.md principle 4). 56 px seen, 64 px to tap. */
+  button.back { position:relative; flex:none; width:56px; height:56px; padding:0; border-radius:var(--r-pill); cursor:pointer;
+    border:1.5px solid var(--ink); background:var(--sheet); display:grid; place-items:center; box-shadow:var(--shadow-paper); transition:transform .1s; }
+  button.back::before { content:""; position:absolute; inset:-5px; border-radius:var(--r-pill); }   /* a bigger tap area */
+  button.back:active { transform:scale(.94); }
+  button.back svg { width:24px; height:24px; fill:none; stroke:var(--ink); stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+  /* Set lists and sets: an optional quiet title (a setting later: body.notitle hides it) */
+  .bar { position:relative; }
+  .bar h1.quiet { font-size:1.35rem; font-style:italic; font-weight:400; font-variation-settings:'opsz' 36; padding-right:64px; }
+  .bar h1.quiet::after { content:""; display:block; width:28px; height:2px; margin-top:4px; background:var(--a1); }
+  body.notitle .bar h1.quiet { visibility:hidden; }
+  .bar .ribbon { top:-12px; right:16px; height:84px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }   /* for screen readers only */
+  .bar .acts { margin-left:auto; }
+  .grid.two { grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:var(--sp-5) var(--sp-4); width:min(100%, 640px); overflow:visible; padding:var(--sp-3) var(--sp-2) var(--sp-5); }
   /* Home: the first page of the notebook. Ribbon, signature, then the colour-block cards (DESIGN.md section 9) */
   #scrHome { position:relative; width:min(100%, 440px); }
   #scrHome.on { min-height:calc(100svh - 24px); justify-content:center; padding-bottom:6svh; }
@@ -209,11 +220,18 @@
   .tile .Aa { position:absolute; left:0; right:0; top:40%; translate:0 -50%; text-align:center; font-family:var(--font-sign); font-size:36cqw; line-height:1; }
   .tile .lines { position:absolute; left:10cqw; right:10cqw; top:58%; height:28cqw; border-block:1.5px solid currentColor; opacity:.55; }
   .tile .lines::after { content:""; position:absolute; left:0; right:0; top:50%; border-top:1.5px dashed currentColor; }
-  .pic { border:none; background:var(--sheet); border-radius:var(--r-md); padding:8px; cursor:pointer; font:inherit; color:var(--ink);
-    box-shadow:var(--shadow-1); display:flex; flex-direction:column; gap:6px; align-items:center; }
-  .pic canvas { width:100%; aspect-ratio:3/4; border-radius:var(--r-sm); background:var(--sheet); }
-  .pic.cur { box-shadow:0 0 0 3px var(--ink); }
-  .pic span { font-size:.9rem; font-weight:600; }
+  /* A picture card is a sheet of paper lying on the notebook page, slightly tilted (a setting later: body.straight) */
+  .pic { border:none; background:none; padding:0; cursor:pointer; font:inherit; color:var(--ink);
+    display:flex; flex-direction:column; gap:var(--sp-2); align-items:center; }
+  .pic canvas { box-sizing:content-box; width:calc(100% - 2 * var(--sp-2)); aspect-ratio:3/4; padding:var(--sp-2); border-radius:var(--r-sheet); background:var(--sheet);
+    box-shadow:var(--shadow-paper); transition:transform .1s; }
+  .pic:nth-child(odd) canvas { rotate:-1deg; } .pic:nth-child(even) canvas { rotate:.8deg; }
+  body.straight .pic canvas { rotate:none; }
+  .pic:active canvas { transform:scale(.97); }
+  .pic:focus-visible { outline:none; } .pic:focus-visible canvas { outline:3px solid var(--ink); outline-offset:3px; }
+  .pic.cur canvas { box-shadow:0 0 0 3px var(--ink), var(--shadow-paper); }   /* the picture you just coloured */
+  .pic span { font-size:.95rem; font-style:italic; color:var(--muted); }
+  body.nonames .pic span { display:none; }
   .wordform { display:flex; gap:8px; padding:0 0 4px; width:min(100%, 640px); }
   .wordform input { flex:1; min-width:0; font:inherit; font-size:16px; padding:9px 14px; border-radius:var(--r-pill); border:2px solid var(--soft); background:var(--sheet); color:var(--ink); }
   @media (max-width:380px) {   /* small phones: slightly smaller buttons so the row stays on one line */
@@ -235,21 +253,21 @@
 
   <!-- Level 2: one activity (Colouring, Writing...) shows its sets -->
   <div class="screen" id="scrAct">
-    <div class="bar"><button class="t back" data-back>⬅ Back</button><h1 id="actTitle"></h1></div>
+    <div class="bar"><button class="back" data-back aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h1 class="quiet" id="actTitle"></h1><div class="ribbon"></div></div>
     <div class="grid two" id="actGrid"></div>
   </div>
 
   <!-- Level 3: one set shows its pictures -->
   <div class="screen" id="scrSet">
-    <div class="bar"><button class="t back" data-back>⬅ Back</button><h1 id="setTitle"></h1></div>
+    <div class="bar"><button class="back" data-back aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h1 class="quiet" id="setTitle"></h1><div class="ribbon"></div></div>
     <div class="grid two" id="grid"></div>
   </div>
 
   <!-- Level 4: colouring a picture -->
   <div class="screen" id="scrColour">
   <div class="bar">
-    <button class="t back" data-back>⬅ Back</button>
-    <h1 id="title"></h1>
+    <button class="back" data-back aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h1 class="sr" id="title"></h1>
     <div class="acts">
       <button class="t" id="undoBtn" title="Undo" aria-label="Undo">↩️</button>
       <button class="t" id="clearBtn" title="Start over" aria-label="Start over">🗑️</button>
@@ -2551,7 +2569,7 @@
   // coccinelle_montagne, deux_coccinelle, grenouille_coccinelle, grenouille_fache, grenouille_lac, grenouille_papillon (.jpg)
   // Change the set name and page names here, nowhere else.
   const WILD_NAMES = {
-    set: '🐸 Animaux sauvages',
+    set: 'Animaux sauvages',
     mountain: 'Grenouille montagne', two: 'Deux grenouilles', ladybug: 'Grenouille coccinelle',
     angry: 'Grenouille fâchée', lake: 'Grenouille au lac', butterfly: 'Grenouille papillon',
   };
@@ -2802,7 +2820,7 @@
 
   // ================= Catalogue (add new sets here) =================
   const CATALOG = [
-    { id: 'monstres', name: '👾 Monstres', items: [
+    { id: 'monstres', name: 'Monstres', items: [
       { id: 'o-cloud',   name: MONSTER_NAMES.cloud,   draw: MONSTRES.cloud },
       { id: 'o-wiggly',  name: MONSTER_NAMES.wiggly,  draw: MONSTRES.wiggly },
       { id: 'o-smiley',  name: MONSTER_NAMES.smiley,  draw: MONSTRES.smiley },
@@ -2810,7 +2828,7 @@
       { id: 'o-birdfox', name: MONSTER_NAMES.birdfox, draw: MONSTRES.birdfox },
       { id: 'o-slug',    name: MONSTER_NAMES.slug,    draw: MONSTRES.slug },
     ]},
-    { id: 'insectes', name: '🦋 Insectes', items: [
+    { id: 'insectes', name: 'Insectes', items: [
       { id: 'i-two',     name: INSECT_NAMES.two,     draw: INSECTES.two },
       { id: 'i-tutu',    name: INSECT_NAMES.tutu,    draw: INSECTES.tutu },
       { id: 'i-rainbow', name: INSECT_NAMES.rainbow, draw: INSECTES.rainbow },
@@ -2825,7 +2843,7 @@
       { id: 'j-lake',      name: WILD_NAMES.lake,      draw: SAUVAGES.lake },
       { id: 'j-butterfly', name: WILD_NAMES.butterfly, draw: SAUVAGES.butterfly },
     ] },
-    { id: 'princesses', name: '👑 Princesses', items: [
+    { id: 'princesses', name: 'Princesses', items: [
       { id: 'p-star',   name: 'Star Princess',   draw: princess({ hair: 'long',  dress: 'scallop', acc: 'wand',    bg: 'castle' }) },
       { id: 'p-garden', name: 'Garden Princess', draw: princess({ hair: 'curly', dress: 'tiers',   acc: 'flower',  bg: 'garden' }) },
       { id: 'p-moon',   name: 'Moon Princess',   draw: princess({ hair: 'bun',   dress: 'gown',    acc: 'balloon', bg: 'night' }) },
@@ -2833,7 +2851,7 @@
       { id: 'p-balloon', name: 'Balloon Princess', draw: princess({ hair: 'curly', dress: 'scallop', acc: 'balloon', bg: 'castle' }) },
       { id: 'p-rainbow', name: 'Rainbow Princess', draw: princess({ hair: 'bun',  dress: 'scallop', acc: 'flower',  bg: 'garden' }) },
     ]},
-    { id: 'creatures', name: '🦄 Creatures', items: [
+    { id: 'creatures', name: 'Creatures', items: [
       { id: 'u-meadow',   name: 'Rainbow Unicorn',  draw: UNI.meadow },
       { id: 'u-night',    name: 'Night Sky Unicorn', draw: UNI.night },
       { id: 'u-portrait', name: 'Unicorn Portrait', draw: UNI.portrait },
@@ -2847,7 +2865,7 @@
       { id: 'n-tutu',     name: 'Tutu Dragon',      draw: DRAGON.tutu },
       { id: 'n-skate',    name: 'Skating Dragon',   draw: DRAGON.skate },
     ]},
-    { id: 'family', name: '👨‍👩‍👧 Family', items: [
+    { id: 'family', name: 'Family', items: [
       { id: 'f-park',  name: 'Walk in the Park', draw: FAM.park },
       { id: 'f-home',  name: 'Home Sweet Home',  draw: FAM.home },
       { id: 'f-beach', name: 'Beach Day',        draw: FAM.beach },
@@ -2855,7 +2873,7 @@
       { id: 'f-party', name: 'Birthday Party',   draw: FAM.party },
       { id: 'f-stars', name: 'Starry Night',     draw: FAM.stars },
     ]},
-    { id: 'vehicles', name: '🚗 Vehicles', cover: 'g-train', items: [
+    { id: 'vehicles', name: 'Vehicles', cover: 'g-train', items: [
       { id: 'm-mountain', name: 'Mountain Ride', draw: MOTO.mountains },
       { id: 'm-desert',   name: 'Desert Rally',  draw: MOTO.desert },
       { id: 'm-camp',     name: 'Camp Night',    draw: MOTO.camp },
@@ -2869,7 +2887,7 @@
       { id: 'g-balloon', name: 'Hot-Air Balloon', draw: GO.balloon },
       { id: 'g-boat',    name: 'Sailboat',        draw: GO.boat },
     ]},
-    { id: 'pets', name: '🐾 Pets', items: [
+    { id: 'pets', name: 'Pets', items: [
       { id: 'c-sit',      name: 'Kitty with Yarn', draw: CAT.sitting },
       { id: 'c-sleep',    name: 'Sleepy Cat',      draw: CAT.sleeping },
       { id: 'c-portrait', name: 'Cat Portrait',    draw: CAT.portrait },
@@ -2889,7 +2907,7 @@
       { id: 'r-balloon',    name: 'Mouse with Balloon', draw: MOUSE.balloon },
       { id: 'r-moon',       name: 'Mouse on the Moon',  draw: MOUSE.moon },
     ]},
-    { id: 'ocean', name: '🐠 Ocean', items: [
+    { id: 'ocean', name: 'Ocean', items: [
       { id: 's-fish',    name: 'Happy Fish',   draw: SEA.fish },
       { id: 's-turtle',  name: 'Sea Turtle',   draw: SEA.turtle },
       { id: 's-octopus', name: 'Octopus',      draw: SEA.octopus },
@@ -2897,7 +2915,7 @@
       { id: 's-mermaid', name: 'Mermaid',      draw: SEA.mermaid },
       { id: 's-crab',    name: 'Crab',         draw: SEA.crab },
     ]},
-    { id: 'farm', name: '🐷 Farm Animals', items: [
+    { id: 'farm', name: 'Farm Animals', items: [
       { id: 'a-pig',   name: 'Piggy',          draw: FARM.pig },
       { id: 'a-cow',   name: 'Cow & Barn',     draw: FARM.cow },
       { id: 'a-sheep', name: 'Fluffy Sheep',   draw: FARM.sheep },
@@ -2905,7 +2923,7 @@
       { id: 'a-chick', name: 'Chick in an Egg', draw: FARM.chick },
       { id: 'a-duck',  name: 'Duck on a Pond', draw: FARM.duck },
     ]},
-    { id: 'dino', name: '🦕 Dinosaurs', items: [
+    { id: 'dino', name: 'Dinosaurs', items: [
       { id: 'x-long',  name: 'Long-Neck',      draw: DINO.longneck },
       { id: 'x-trex',  name: 'Friendly T-Rex', draw: DINO.trex },
       { id: 'x-stego', name: 'Stegosaurus',    draw: DINO.stego },
@@ -2913,7 +2931,7 @@
       { id: 'x-ptero', name: 'Pterodactyl',    draw: DINO.ptero },
       { id: 'x-hatch', name: 'Baby Dino',      draw: DINO.hatch },
     ]},
-    { id: 'robots', name: '🤖 Robots', items: [
+    { id: 'robots', name: 'Robots', items: [
       { id: 'b-friendly', name: 'Friendly Robot', draw: ROBO.friendly },
       { id: 'b-wheelie',  name: 'Wheelie Robot',  draw: ROBO.wheelie },
       { id: 'b-tank',     name: 'Tank Robot',     draw: ROBO.tank },
@@ -2921,7 +2939,7 @@
       { id: 'b-garden',   name: 'Gardener Robot', draw: ROBO.gardener },
       { id: 'b-space',    name: 'Space Robot',    draw: ROBO.space },
     ]},
-    { id: 'architecture', name: '🏛️ Architecture', items: [
+    { id: 'architecture', name: 'Architecture', items: [
       { id: 'v-eiffel',    name: 'Eiffel Tower',      draw: MON.eiffel },
       { id: 'v-bigben',    name: 'Big Ben',           draw: MON.bigben },
       { id: 'v-glories',   name: 'Torre Glòries',     draw: MON.glories },
@@ -2935,9 +2953,9 @@
       { id: 'v-taj',       name: 'Taj Mahal',         draw: MON.taj },
       { id: 'v-opera',     name: 'Sydney Opera House', draw: MON.opera },
     ]},
-    { id: 'words', name: '🔤 Words', words: true, items: WORDS.map(w => ({ id: 'w-' + w.toLowerCase(), name: w, draw: wordPage(w), trace: true })) },
-    { id: 'abc', name: '🅰️ ABC', items: ABC.map(L => ({ id: 'l-' + L, name: L, draw: letterPage(L), trace: true })) },
-    { id: 'cursive', name: '✍️ Cursive', items: ABC.map(L => ({ id: 'k-' + L, name: L + L.toLowerCase(), draw: cursivePage(L), trace: true })) },
+    { id: 'words', name: 'Words', words: true, items: WORDS.map(w => ({ id: 'w-' + w.toLowerCase(), name: w, draw: wordPage(w), trace: true })) },
+    { id: 'abc', name: 'ABC', items: ABC.map(L => ({ id: 'l-' + L, name: L, draw: letterPage(L), trace: true })) },
+    { id: 'cursive', name: 'Cursive', items: ABC.map(L => ({ id: 'k-' + L, name: L + L.toLowerCase(), draw: cursivePage(L), trace: true })) },
   ];
   const ALL = CATALOG.flatMap(c => c.items);
 
@@ -3490,7 +3508,7 @@
       grid.innerHTML = '';
       if (cat.words) {
         const fm = document.createElement('form'); fm.className = 'wordform';
-        fm.innerHTML = '<input id="newWord" maxlength="10" placeholder="Type a word, e.g. Mamie" autocomplete="off"><button class="t big" type="submit">✏️ Make page</button>';
+        fm.innerHTML = '<input id="newWord" maxlength="10" placeholder="Type a word, e.g. Mamie" autocomplete="off"><button class="t big" type="submit">Make page</button>';
         fm.onsubmit = e => { e.preventDefault(); addWord(fm.querySelector('input').value, true); };
         grid.before(fm);
       }
