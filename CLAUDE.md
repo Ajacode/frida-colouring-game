@@ -12,6 +12,11 @@ A colouring app for Frida, Antoine's daughter. Antoine is learning to code as a 
 - Two fonts are embedded as base64 in `@font-face` at the top (`KidRound` = Fredoka Bold, `KidCursive` = Playwrite France Moderne). Never print or rewrite those lines; they are huge. Edit around them.
 - Runs on Linux Mint (Firefox/Chrome) and on a phone. Later it becomes an installable app (PWA) published with GitHub Pages: its offline file list must include `index.html`, `palettes.js` and `shapes.js` (and any new data file).
 
+## Design
+
+- `DESIGN.md` holds the design rules (the "notebook" route: paper, colour blocks, sheets, ink). Read it before any change to screens, colours, fonts or layout, and follow its order of work (section 13).
+- `mockups/` holds design mock-ups for reference. They are not part of the app and stay out of the offline file list.
+
 ## Screens
 
 - Four levels, each a `<div class="screen">`: Home "Frida Land" (`scrHome`) → an activity's sets (`scrAct`) → a set's pictures (`scrSet`) → colouring (`scrColour`).
@@ -31,7 +36,7 @@ A colouring app for Frida, Antoine's daughter. Antoine is learning to code as a 
 
 ## Adding pictures or sets
 
-- Add sets in `CATALOG` (search "Catalogue (add new sets here)"). Each set: `{ id, name: '<emoji> Name', items: [...] }`.
+- Add sets in `CATALOG` (search "Catalogue (add new sets here)"). Each set: `{ id, name: 'Name', items: [...] }`. No emoji in names (DESIGN.md section 6; the old emoji go in design step 4).
 - Each item: `{ id: '<prefix>-<name>', name: 'Shown Name', draw: fn }`. Give each set its own one-letter id prefix not used elsewhere.
 - Then add the set's id to an activity's `sets` list in `ACTIVITIES`.
 - Most sets have 6 pictures; merged sets (Vehicles, Pets) and Architecture have more.
