@@ -302,6 +302,44 @@
     .dot { width:40px; height:40px; } .tbtn { width:64px; height:64px; } .shp { width:44px; height:44px; } .palbtn .pie { width:30px; height:30px; }
     .palbtn { padding:5px 10px 5px 6px; gap:6px; } .palbtn span { font-size:.9rem; }
   }
+  /* On a phone the "side" wrapper does nothing: its children lay out as if it weren't there */
+  .side { display:contents; }
+
+  /* ================= Wide screens: computer, tablet on its side (DESIGN.md section 9, "Screen sizes") =================
+     The notebook lies open on the desk. Home and colouring are two facing pages with a fold in the middle;
+     set lists and sets are one wide page. Phones (and narrow windows) keep the one-page layout above. */
+  @media (min-width:900px) and (min-height:560px) {
+    html, body { background-color:var(--desk); }
+    body { padding:var(--sp-5); justify-content:center; }
+    .screen { position:relative; width:min(100%, 1160px); min-height:calc(100svh - 48px); padding:var(--sp-6);
+      background-color:var(--paper); background-image:var(--tex); background-size:var(--tex-size, auto); border-radius:4px 4px 6px 6px;
+      box-shadow:0 2px 0 rgba(42,35,32,.06), 0 30px 60px -30px rgba(42,35,32,.55); transition:background-color .6s; }
+    #scrHome::after, #scrColour::after { content:""; position:absolute; top:0; bottom:0; left:50%; width:90px; translate:-50% 0; pointer-events:none;
+      background:linear-gradient(90deg, transparent, rgba(42,35,32,.07) 44%, rgba(42,35,32,.16) 50%, rgba(42,35,32,.07) 56%, transparent); }   /* the fold */
+
+    /* Home: the signature on the left page, the cards on the right */
+    #scrHome { width:min(100%, 1160px); }
+    #scrHome.on { display:grid; grid-template-columns:1fr 1fr; align-items:center; justify-items:center; column-gap:96px;
+      min-height:calc(100svh - 48px); padding:var(--sp-6); }
+    #scrHome .mast { grid-column:1; padding:0; }
+    #scrHome .signature { font-size:clamp(3.4rem, 5.4vw, 4.6rem); }
+    #scrHome .tiles { grid-column:2; width:min(100%, 440px); }
+    #scrHome .ribbon { top:0; right:18%; height:150px; }
+    #scrHome .grown { right:var(--sp-5); bottom:var(--sp-5); }
+
+    /* Set lists and sets: one wide page, more pictures per row */
+    .bar { width:100%; }
+    .bar .ribbon { top:calc(-1 * var(--sp-6)); right:var(--sp-6); height:110px; }
+    .grid.two { width:100%; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); padding:var(--sp-4) var(--sp-2) var(--sp-5); }
+
+    /* Colouring: the picture on the left page, everything else on the right */
+    #scrColour.on { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:auto 1fr; column-gap:96px; row-gap:var(--sp-4); }
+    #scrColour .bar { grid-column:1 / -1; }
+    #scrColour .stage { grid-column:1; justify-self:center; align-self:center; width:min(100%, calc((100svh - 48px - 64px - 56px - 16px) * .75)); }
+    #scrColour .side { grid-column:2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--sp-5); }
+    #scrColour .side .row, #scrColour .side .palette, #scrColour .side .factline { width:min(100%, 460px); }
+    #scrColour .factline { font-size:1rem; }
+  }
 </style>
 </head>
 <body>
@@ -353,6 +391,8 @@
     <canvas id="lines"></canvas>
   </div>
 
+  <!-- Everything under the picture. On a computer this becomes the right-hand page (see "Wide screens" in the CSS). -->
+  <div class="side">
   <!-- Control row: palette button (opens the picker), toolbox (opens the tool pop-up, shows the tool in use), brush sizes -->
   <div class="row">
     <button class="palbtn" id="palBtn" title="Choose colours" aria-label="Choose colours"><i class="pie" id="palPie"></i><span id="palName"></span></button>
@@ -364,6 +404,7 @@
   <!-- The chosen palette's colours, full width -->
   <div class="palette" id="palette"></div>
   <div class="factline" id="factLine"><span id="factText"></span><button class="t say round" id="factSay" aria-label="Listen">🔊</button></div>
+  </div>
   </div>
 
   <!-- Grown-ups: the notebook settings, opened by the key on Home (DESIGN.md section 8). No parent gate yet. -->
