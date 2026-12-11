@@ -22,7 +22,7 @@ A colouring app for Frida, Antoine's daughter. Antoine is learning to code as a 
 - Four levels, each a `<div class="screen">`: Home "Frida Land" (`scrHome`) → an activity's sets (`scrAct`) → a set's pictures (`scrSet`) → colouring (`scrColour`).
 - Navigation code: search "Screens and navigation". `go(state)` moves forward and adds a browser-history step; every `⬅ Back` button (`data-back`) and the phone's back button call `history.back()`.
 - The app always opens on Home.
-- Activities live in `ACTIVITIES` (just after `CATALOG`): `{ id, name, cover: '<item id for the card picture>', sets: [set ids] }`. Every set in `CATALOG` must be listed in one activity, or it won't show up.
+- Activities live in `ACTIVITIES` (just after `CATALOG`): `{ id, name, emblem, sets: [set ids] }`. `emblem` names the Home card's drawing in `EMBLEMS` (search "Home cards"); a new activity needs a new emblem. Every set in `CATALOG` must be listed in one activity, or it won't show up.
 
 ## How a picture works
 

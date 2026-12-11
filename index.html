@@ -27,6 +27,8 @@
     --a1:#1F5FAD;      /* Colouring card, set-title underline */
     --a2:#C2603F;      /* Writing card, ribbon bookmark */
     --tape:#E3B23C;    /* tape, foil stamp, brush stroke */
+    --on-a1:var(--cream); --on-a2:var(--cream);   /* text on the two blocks: ink or cream, whichever reads better */
+    --d1:#D6336C; --d2:#F2A81D; --d3:#3E8E41;     /* the three paint dots */
     /* Fonts */
     --font-ui:'Serif', Georgia, serif;         /* the interface (Fraunces Soft) */
     --font-sign:'KidCursive', cursive;          /* the signature "Frida Land" */
@@ -182,7 +184,31 @@
     background:var(--ink); color:var(--cream); flex:none; }
   .grid.two { grid-template-columns:repeat(2, 1fr); width:min(100%, 640px); overflow:visible; padding:4px 0 18px; }
   .grid.two .pic span { font-size:1.05rem; }
-  .hometitle { font-family:var(--font-ui); color:var(--ink); font-size:2.6rem; margin:12px 0 4px; letter-spacing:1px; }
+  /* Home: the first page of the notebook. Ribbon, signature, then the colour-block cards (DESIGN.md section 9) */
+  #scrHome { position:relative; width:min(100%, 440px); }
+  #scrHome.on { min-height:calc(100svh - 24px); justify-content:center; padding-bottom:6svh; }
+  .ribbon { position:absolute; top:-12px; right:40px; width:16px; height:118px; background:var(--a2);
+    clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%); box-shadow:inset -3px 0 0 rgba(42,35,32,.12); }
+  .mast { text-align:center; padding:var(--sp-6) 0 var(--sp-6); }
+  .signature { font-family:var(--font-sign); font-weight:400; font-size:clamp(2.6rem, 12vw, 3.4rem); line-height:1.25; margin:0; padding:0 var(--sp-2); }
+  .edition { display:flex; align-items:center; justify-content:center; gap:var(--sp-3); margin-top:var(--sp-1);
+    font-size:.8rem; letter-spacing:.2em; color:var(--muted); }
+  .edition::before, .edition::after { content:""; width:44px; height:1px; background:currentColor; opacity:.5; }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:18px; width:100%; padding:0 var(--sp-2); }
+  .tile { position:relative; aspect-ratio:3/4.4; border:none; padding:0; cursor:pointer; overflow:hidden; border-radius:var(--r-block);
+    font:inherit; container-type:inline-size; box-shadow:var(--shadow-paper); transition:transform .1s; }
+  .tile:active { transform:scale(.97); }
+  .tile:focus-visible { outline:3px solid var(--ink); outline-offset:3px; }
+  .tile.colour { background:var(--a1); color:var(--on-a1); }
+  .tile.write { background:var(--a2); color:var(--on-a2); }
+  .tile .C { position:absolute; left:9cqw; top:-4cqw; font-size:96cqw; font-weight:560; line-height:1; font-variation-settings:'opsz' 144; }
+  .tile .swash { position:absolute; inset:0; width:100%; height:100%; }
+  .tile .swash path { fill:none; stroke:var(--tape); stroke-width:13; stroke-linecap:round; }
+  .tile .dots { position:absolute; left:10cqw; bottom:10cqw; display:flex; gap:4.5cqw; }
+  .tile .dots i { width:10cqw; height:10cqw; border-radius:50%; box-shadow:0 0 0 2px currentColor; }
+  .tile .Aa { position:absolute; left:0; right:0; top:40%; translate:0 -50%; text-align:center; font-family:var(--font-sign); font-size:36cqw; line-height:1; }
+  .tile .lines { position:absolute; left:10cqw; right:10cqw; top:58%; height:28cqw; border-block:1.5px solid currentColor; opacity:.55; }
+  .tile .lines::after { content:""; position:absolute; left:0; right:0; top:50%; border-top:1.5px dashed currentColor; }
   .pic { border:none; background:var(--sheet); border-radius:var(--r-md); padding:8px; cursor:pointer; font:inherit; color:var(--ink);
     box-shadow:var(--shadow-1); display:flex; flex-direction:column; gap:6px; align-items:center; }
   .pic canvas { width:100%; aspect-ratio:3/4; border-radius:var(--r-sm); background:var(--sheet); }
@@ -199,8 +225,12 @@
 <body>
   <!-- Level 1: Home -->
   <div class="screen" id="scrHome">
-    <h1 class="hometitle">Frida Land</h1>
-    <div class="grid two" id="homeGrid"></div>
+    <div class="ribbon"></div>
+    <header class="mast">
+      <h1 class="signature">Frida Land</h1>
+      <div class="edition">Nº 1</div>
+    </header>
+    <div class="tiles" id="homeGrid"></div>
   </div>
 
   <!-- Level 2: one activity (Colouring, Writing...) shows its sets -->
@@ -2915,9 +2945,9 @@
   // Each activity groups some sets from CATALOG, by their id.
   // To add an activity: add a line here. "cover" is the picture shown on its card.
   const ACTIVITIES = [
-    { id: 'colour', name: '🎨 Colouring', cover: 'p-star',
+    { id: 'colour', name: 'Colouring', emblem: 'colour',
       sets: ['monstres', 'insectes', 'sauvages', 'princesses', 'creatures', 'family', 'vehicles', 'pets', 'ocean', 'farm', 'dino', 'robots', 'architecture'] },
-    { id: 'write', name: '✏️ Writing', cover: 'w-frida',
+    { id: 'write', name: 'Writing', emblem: 'write',
       sets: ['words', 'abc', 'cursive'] },
   ];
 
@@ -3425,6 +3455,13 @@
   const findAct = id => ACTIVITIES.find(a => a.id === id);
 
   // One card: a small picture with a name under it
+  // Home cards: a colour block with an emblem, no words (DESIGN.md section 9). One entry per ACTIVITIES emblem.
+  const EMBLEMS = {
+    colour: '<span class="C">C</span><svg class="swash" viewBox="0 0 150 200" preserveAspectRatio="none"><path d="M18 150 C 50 118, 88 160, 132 112"/></svg>'
+          + '<span class="dots"><i style="background:var(--d1)"></i><i style="background:var(--d2)"></i><i style="background:var(--d3)"></i></span>',
+    write:  '<span class="lines"></span><span class="Aa">Aa</span>',
+  };
+
   function card(item, label, onTap, cur) {
     const b = document.createElement('button');
     b.className = 'pic' + (cur ? ' cur' : '');
@@ -3465,8 +3502,13 @@
     } else {
       st = { scr: 'home' };
       const g = $('homeGrid'); g.innerHTML = '';
-      ACTIVITIES.forEach(a =>
-        g.appendChild(card(findItem(a.cover) || findSet(a.sets[0]).items[0], a.name, () => go({ scr: 'act', act: a.id }))));
+      ACTIVITIES.forEach(a => {
+        const b = document.createElement('button');
+        b.className = 'tile ' + a.emblem; b.innerHTML = EMBLEMS[a.emblem];
+        b.setAttribute('aria-label', a.name);   // no words on the card: the name is for screen readers
+        b.onclick = () => go({ scr: 'act', act: a.id });
+        g.appendChild(b);
+      });
     }
     Object.values(screens).forEach(s => s.classList.remove('on'));
     screens[st.scr].classList.add('on');
