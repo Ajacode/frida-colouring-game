@@ -64,8 +64,7 @@
   .toolbox .tb { display:grid; }
   .toolbox .tb svg { width:28px; height:28px; }
   /* the tool in use, as a tiny version of its sheet in the pop-up */
-  .toolbox .now { display:flex; flex-direction:column; width:36px; height:42px; padding:3px; border-radius:var(--r-sheet);
-    background:var(--sheet); box-shadow:0 0 0 1px rgba(42,35,32,.12), 0 6px 8px -6px rgba(42,35,32,.5); }
+  .toolbox .now { display:flex; flex-direction:column; width:30px; height:38px; }
   .toolbox .now .disc { flex:1; }
   .toolbox .now .strip { height:5px; margin-top:2px; }
   .toolbox .now svg { width:20px; height:20px; }
@@ -91,28 +90,30 @@
   .tbtn .strip.none, .toolbox .now .strip.none { background:repeating-linear-gradient(90deg, var(--soft) 0 4px, var(--page) 4px 8px); }   /* the eraser: no colour */
   svg.fl { fill:var(--ink); stroke:var(--ink); stroke-width:0; stroke-linecap:round; stroke-linejoin:round; }   /* solid tool drawings */
   /* Shapes: the shape buttons, then preview + size slider + filled/outline */
-  .shapeopts { display:none; flex-direction:column; gap:10px; border-top:2px dashed var(--soft); padding-top:10px; }
+  .shapeopts { display:none; flex-direction:column; gap:10px; border-top:1.5px dashed rgba(42,35,32,.2); padding-top:12px; }
   .shapeopts.show { display:flex; }
   .shapes { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; justify-items:center; }
-  .shp { width:50px; height:50px; border-radius:var(--r-sheet); border:none; padding:3px; cursor:pointer; background:var(--soft); }
-  .shp.on { background:var(--sheet); box-shadow:0 0 0 3px var(--ink); }
+  /* On the pop-up's paper, the shapes, the preview and the filled / outline box are small white cards */
+  .shp { width:50px; height:50px; border-radius:var(--r-sheet); border:none; padding:3px; cursor:pointer; background:var(--page);
+    box-shadow:0 0 0 1px rgba(42,35,32,.08), 0 6px 8px -6px rgba(42,35,32,.4); }
+  .shp.on { outline:1.5px solid var(--ink); outline-offset:3px; }   /* the same pencil circle as the swatches */
   .shp svg { width:100%; height:100%; display:block; }
   .shp path, svg.stamp path, .mode path { stroke:var(--ink); stroke-width:7; stroke-linejoin:round; }
   .shapectl { display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; }
-  .preview { flex:none; width:80px; height:80px; border-radius:var(--r-sheet); background:var(--soft); display:grid; place-items:center; }
+  .preview { flex:none; width:80px; height:80px; border-radius:var(--r-sheet); background:var(--page); box-shadow:0 0 0 1px rgba(42,35,32,.08); display:grid; place-items:center; }
   .preview svg { display:block; transition:width .12s, height .12s; }
   .slider { flex:1; min-width:130px; max-width:240px; display:flex; flex-direction:column; align-items:center; gap:2px; font-weight:700; font-size:.9rem; }
-  .slider input { width:100%; height:40px; margin:0; accent-color:var(--ink); cursor:pointer; }
+  .slider input { width:100%; height:40px; margin:0; background:none; accent-color:var(--ink); cursor:pointer; }
   .slider input::-webkit-slider-thumb { width:34px; height:34px; }
   .slider input::-moz-range-thumb { width:30px; height:30px; border-radius:50%; background:var(--ink); border:3px solid var(--sheet); box-shadow:0 0 0 1px var(--ink); }
-  .slider input::-moz-range-track { height:10px; border-radius:5px; background:var(--soft); }
-  .fillmode { display:flex; gap:6px; padding:4px; border-radius:var(--r-sheet); background:var(--soft); }
+  .slider input::-moz-range-track { height:10px; border-radius:5px; background:var(--page); box-shadow:inset 0 0 0 1px rgba(42,35,32,.12); }
+  .fillmode { display:flex; gap:6px; padding:4px; border-radius:var(--r-sheet); background:var(--page); box-shadow:0 0 0 1px rgba(42,35,32,.08); }
   .mode { display:grid; place-items:center; width:56px; min-height:56px; border:none; border-radius:var(--r-sheet); padding:4px;
     background:none; color:var(--ink); font:inherit; font-size:.75rem; font-weight:700; cursor:pointer; }
   .mode svg { width:34px; height:34px; }
   .mode path { fill:var(--ink); }
   .mode path.o { fill:none; stroke-width:16; }
-  .mode.on { background:var(--sheet); box-shadow:0 0 0 3px var(--ink); }
+  .mode.on { box-shadow:inset 0 0 0 1.5px var(--ink); }
   @media (max-width:520px) {   /* phones: a tighter tool pop-up */
     #toolBox .page { gap:10px; } .shapeopts { gap:8px; padding-top:8px; }
     .traytools { gap:var(--sp-3); }
@@ -123,6 +124,17 @@
   .palbtn { display:flex; align-items:center; gap:7px; min-height:52px; padding:6px 12px 6px 7px; border:none; border-radius:var(--r-sheet);
     background:var(--sheet); color:var(--ink); font:inherit; font-weight:700; font-size:1rem; cursor:pointer; box-shadow:var(--shadow-1); }
   .palbtn span { max-width:5em; line-height:1.05; text-align:left; }   /* long artist names go on two short lines */
+  /* The artist and toolbox buttons: two little sheets pasted under the picture, like the picture cards
+     (cream margin, white page), each held by a piece of tape. Slightly tilted unless "Straight" is set. */
+  .pasted { position:relative; background:var(--page); border:5px solid var(--sheet); border-radius:var(--r-sheet);
+    box-shadow:var(--shadow-paper), 0 0 0 1px rgba(42,35,32,.06); transition:transform .1s; }
+  .pasted::before { content:""; position:absolute; left:50%; top:-11px; width:36px; height:14px; translate:-50% 0; rotate:-3deg;
+    background:color-mix(in srgb, var(--tape) 75%, transparent); pointer-events:none; }   /* the tape */
+  .palbtn.pasted { rotate:-1.2deg; padding:3px 10px 3px 4px; }
+  .toolbox.pasted { rotate:1deg; padding:2px 4px 2px 8px; }
+  .toolbox.pasted::before { rotate:4deg; }
+  body.straight .pasted { rotate:none; }
+  .pasted:active { transform:translateY(1px); }
   @media (max-width:430px) { .row { gap:8px; } }
   .pie { display:block; width:34px; height:34px; border-radius:50%; border:2px solid var(--sheet); box-shadow:0 0 0 1px rgba(0,0,0,.25); }
   /* The swatches: full rows reach both edges of the picture; a shorter last row sits in the middle.
@@ -141,18 +153,20 @@
   .artbtn .disc { position:absolute; inset:6px; display:grid; place-items:center; border-radius:50%; background:var(--page); }
   .artbtn.on .pie { outline:1.5px solid var(--ink); outline-offset:4px; }
   .artbtn svg { width:28px; height:28px; fill:var(--ink); stroke:var(--ink); stroke-width:0; stroke-linecap:round; stroke-linejoin:round; }
-  .artinfo { margin-top:10px; padding:12px; border-radius:var(--r-sheet); background:var(--soft); }
+  /* The chosen artist: name, dates, fact, on the white page under a hairline. Then Listen and ✓ */
+  .artinfo { margin-top:var(--sp-4); padding:var(--sp-4) var(--sp-1) 0; border-top:1px solid rgba(42,35,32,.15); }
   .artinfo b { display:block; font-family:var(--font-ui); font-size:1.4rem; }
   .artinfo small { display:block; margin-top:2px; color:var(--muted); }
   .artinfo p { font-size:1.05rem; margin:8px 0; }
-  .artinfo .btns { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; }
+  .artinfo .btns { display:flex; justify-content:center; align-items:center; gap:var(--sp-4); margin-top:var(--sp-4); }
   /* The chosen artist's fact, one short line under the swatches */
   .factline { display:flex; align-items:center; justify-content:center; gap:8px; width:min(100%, 600px); font-size:.85rem; min-height:36px; }
   .factline span { overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
-  /* 🔊 buttons only show when the browser can talk (the "speech" class is added by the code) */
+  /* Listen buttons only show when the browser can talk (the "speech" class is added by the code) */
   .say { display:none !important; }
   body.speech .say { display:inline-flex !important; }
-  button.say.round { flex:none; width:36px; height:36px; min-height:0; padding:0; align-items:center; justify-content:center; font-size:1.1rem; }
+  button.ico.say { align-items:center; justify-content:center; }   /* Listen: a round icon button, like Back */
+  .factline button.ico.say { width:44px; height:44px; }
   .cardhead { display:flex; align-items:center; justify-content:space-between; }
   .cardhead h2 { margin:0; font-size:1.3rem; }
   .cardhead button:only-child { margin-left:auto; }   /* a pop-up without a heading: ✕ stays top right */
@@ -162,9 +176,11 @@
   /* ✓ done: the round Back shape, filled with ink. 56 px, a main action for the child (DESIGN.md section 5) */
   button.ico.ok { width:56px; height:56px; background:var(--ink); }
   button.ico.ok svg { width:28px; height:28px; stroke:var(--cream); stroke-width:2.8; }
-  /* The two pop-ups are sheets, like the picture cards: a cream margin around a white page */
-  .card.sheet { max-height:90svh; overflow:auto; padding:var(--sp-2); box-shadow:var(--shadow-paper); }
-  .card.sheet .page { background:var(--page); border-radius:1px; padding:var(--sp-4) var(--sp-3); }
+  /* The pop-ups: a thin white margin, then the notebook's textured paper inside, with the buttons on it
+     (like pictures on a set page). The paper takes the artist's tint, like the pages behind. */
+  .card.sheet { max-height:90svh; overflow:auto; padding:6px; background:var(--page); box-shadow:var(--shadow-paper); }
+  .card.sheet .page { background-color:var(--paper); background-image:var(--tex); background-size:var(--tex-size, auto);
+    border-radius:1px; padding:var(--sp-4) var(--sp-3); transition:background-color .6s; }
   .tools { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; max-width:600px; }
   button.t { font:inherit; font-size:.92rem; padding:9px 14px; border-radius:var(--r-pill); border:none; min-height:40px;
     background:var(--sheet); color:var(--ink); box-shadow:var(--shadow-1); cursor:pointer; }
@@ -191,7 +207,8 @@
   #clearBox h2 { margin:4px 0 0; font-family:var(--font-ui); font-size:1.6rem; }
   #clearPic canvas { width:50%; margin:10px auto 4px; display:block; border-radius:var(--r-sheet); box-shadow:var(--shadow-1); }
   .ask { display:flex; flex-direction:column; gap:18px; margin-top:12px; }
-  .ask button.t { font-size:1.15rem; min-height:58px; font-weight:700; }
+  .ask button.t { display:flex; align-items:center; justify-content:center; gap:var(--sp-2); font-size:1.15rem; min-height:58px; font-weight:700; }
+  .ask button.t svg { width:22px; height:22px; stroke:currentColor; stroke-width:2.4; }
   .ask button.warn { color:var(--danger); box-shadow:0 0 0 2px var(--danger); }
   .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:12px; padding:4px 16px 18px; overflow-y:auto; }
 
@@ -421,15 +438,15 @@
   <div class="side">
   <!-- Control row: palette button (opens the picker), toolbox (opens the tool pop-up, shows the tool in use), brush sizes -->
   <div class="row">
-    <button class="palbtn" id="palBtn" title="Choose colours" aria-label="Choose colours"><i class="pie" id="palPie"></i><span id="palName"></span></button>
-    <button class="toolbox" id="toolBtn" title="Tools" aria-label="Tools" aria-expanded="false"><span class="tb" data-icon="toolbox"></span><span class="now" id="toolNow"></span></button>
+    <button class="palbtn pasted" id="palBtn" title="Choose colours" aria-label="Choose colours"><i class="pie" id="palPie"></i><span id="palName"></span></button>
+    <button class="toolbox pasted" id="toolBtn" title="Tools" aria-label="Tools" aria-expanded="false"><span class="tb" data-icon="toolbox"></span><span class="now" id="toolNow"></span></button>
     <div class="sizes" id="sizes"></div>
     <button class="dot cyc" id="sizeCycle"></button>
   </div>
 
   <!-- The chosen palette's colours, full width -->
   <div class="palette" id="palette"></div>
-  <div class="factline" id="factLine"><span id="factText"></span><button class="t say round" id="factSay" aria-label="Listen">🔊</button></div>
+  <div class="factline" id="factLine"><span id="factText"></span><button class="ico say" id="factSay" data-icon="speak" title="Listen" aria-label="Listen"></button></div>
   </div>
   </div>
 
@@ -455,12 +472,15 @@
 
   <div class="overlay" id="palBox">
     <div class="card sheet"><div class="page">
-      <div class="cardhead"><h2>Choose an artist</h2><button class="t" id="closePal" aria-label="Close">✕</button></div>
+      <div class="cardhead"><button class="ico" id="closePal" data-icon="close" aria-label="Close"></button></div>
       <div class="artists" id="palList"></div>
       <div class="artinfo">
         <b id="infoName"></b><small id="infoEra"></small>
         <p id="infoFact"></p>
-        <div class="btns"><button class="t say" id="infoSay">🔊 Listen</button><button class="t big" id="palDone">🎨 Let's colour!</button></div>
+        <div class="btns">
+          <button class="ico say" id="infoSay" data-icon="speak" title="Listen" aria-label="Listen"></button>
+          <button class="ico ok" id="palDone" data-icon="tick" title="Done" aria-label="Done"></button>
+        </div>
       </div>
     </div></div>
   </div>
@@ -495,15 +515,15 @@
   </div>
 
   <div class="overlay" id="clearBox">
-    <div class="card">
+    <div class="card sheet"><div class="page">
       <h2>Start again?</h2>
       <div id="clearPic"></div>
       <p>All the colours on this picture will go away.</p>
       <div class="ask">
-        <button class="t big" id="clearNo">🎨 Keep my colouring</button>
-        <button class="t warn" id="clearYes">🗑️ Yes, start again</button>
+        <button class="t big" id="clearNo"><span data-icon="tick"></span>Keep my colouring</button>
+        <button class="t warn" id="clearYes"><span data-icon="bin"></span>Yes, start again</button>
       </div>
-    </div>
+    </div></div>
   </div>
 
 <script src="icons.js"></script>
@@ -3336,7 +3356,7 @@
 
   // ================= Shapes (stamps) =================
   // The shapes come from shapes.js. A stamp is drawn on the colour layer, like the brush,
-  // so Undo, the automatic save and 💾 all include it, and the picture's outlines stay on top.
+  // so Undo, the automatic save and Keep all include it, and the picture's outlines stay on top.
   const SHAPE_LIST = (typeof SHAPES !== 'undefined' && SHAPES.length) ? SHAPES
     : [{ id: 'circle', name: 'Circle', path: 'M50 0A50 50 0 1 1 50 100A50 50 0 1 1 50 0Z' }];   // if shapes.js is missing
   // The 4 sizes the slider snaps to: the shape's width, as a part of the picture's width
@@ -3444,7 +3464,7 @@
   const nameOf = hex => lum(hex) > 248 ? 'White' : lum(hex) < 40 ? 'Black' : 'Colour ' + hex;
   const eraOf = p => [p.era, p.country].filter(Boolean).join(' · ');
 
-  // The browser reads facts aloud (speechSynthesis). The 🔊 buttons only show if it has a voice.
+  // The browser reads facts aloud (speechSynthesis). The Listen buttons only show if it has a voice.
   let voice = null, curPal = PALS[0];
   const canTalk = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
   const pickVoice = () => {
@@ -3609,7 +3629,7 @@
   sizeCycle.onclick = () => setSize((sizeIx + 1) % SIZES.length);   // phone: one button, thin → medium → thick → thin
   setSize(1);
   document.getElementById('undoBtn').onclick = () => { const img = undo.pop(); if (img) { cctx.putImageData(img, 0, 0); saveSoon(); } };
-  // 🗑️ opens a "Start again?" pop-up showing the picture. Only "Yes, start again" clears it (and its save).
+  // The bin opens a "Start again?" pop-up showing the picture. Only "Yes, start again" clears it (and its save).
   // Undo still brings it back right after, in case of a mistake.
   const clearBox = document.getElementById('clearBox'), closeClear = () => clearBox.classList.remove('show');
   document.getElementById('clearBtn').onclick = () => {
