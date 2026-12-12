@@ -269,14 +269,28 @@
   .grown { position:absolute; right:var(--sp-2); bottom:var(--sp-2); width:44px; height:44px; border-radius:var(--r-pill); cursor:pointer;
     border:1px solid rgba(42,35,32,.25); background:transparent; display:grid; place-items:center; padding:0; }
   .grown svg { width:20px; height:20px; fill:none; stroke:var(--muted); stroke-width:1.8; stroke-linecap:round; }
+  /* The parent gate: a sum in words, three answers as small white cards on the paper */
+  .gate { max-width:380px; }
+  .gate .page { padding-top:var(--sp-3); }
+  .gate .gatefor { margin:0; font-size:.8rem; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
+  .gate .gateq { margin:var(--sp-2) 0 var(--sp-5); font-size:1.5rem; font-style:italic; line-height:1.25; }
+  .gateans { display:flex; justify-content:center; gap:var(--sp-4); }
+  .gateans button { width:76px; height:68px; border:none; border-radius:var(--r-sheet); cursor:pointer; background:var(--page);
+    color:var(--ink); font:inherit; font-size:1.7rem; font-weight:700; box-shadow:var(--shadow-paper), 0 0 0 1px rgba(42,35,32,.08); transition:transform .1s; }
+  .gateans button:active { transform:translateY(1px); }
+  .gate .gatemsg { min-height:1.4em; margin:var(--sp-4) 0 0; font-size:.95rem; color:var(--muted); }
+  .gate.shake { animation:shake .3s; }
+  @keyframes shake { 25% { translate:-6px 0; } 75% { translate:6px 0; } }
+  @media (prefers-reduced-motion:reduce) { .gate.shake { animation:none; } }
   /* Grown-ups pop-up: words are fine here, it's for parents (DESIGN.md principle 2) */
-  .settings { text-align:left; max-width:440px; max-height:90svh; overflow:auto; padding:var(--sp-5); }
+  .settings { text-align:left; max-width:440px; }
+  .card.sheet.settings .page { padding:var(--sp-5); }   /* same sheet as the other pop-ups: thin white margin, textured paper */
   .settings h2 { font-weight:500; font-size:1.35rem; }
   .settings h3 { margin:var(--sp-4) 0 var(--sp-2); font-size:.8rem; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); font-weight:500; }
   .settings p.hint { margin:var(--sp-1) 0 0; font-size:.95rem; color:var(--muted); }
   .seg { display:flex; flex-wrap:wrap; gap:var(--sp-2); }
-  .seg button { font:inherit; font-size:1rem; min-height:44px; padding:var(--sp-2) var(--sp-4); border-radius:var(--r-pill); cursor:pointer;
-    border:1px solid rgba(42,35,32,.25); background:transparent; color:var(--ink); }
+  .seg button { font:inherit; font-size:1rem; min-height:44px; padding:var(--sp-2) var(--sp-4); border-radius:var(--r-sheet); cursor:pointer;
+    border:1px solid rgba(42,35,32,.18); background:var(--page); color:var(--ink); }   /* white on the paper, like the other choices */
   .seg button.on { background:var(--ink); color:var(--cream); border-color:var(--ink); }
   #setDone { display:block; width:100%; min-height:52px; margin-top:var(--sp-4); font-size:1.1rem; }
 
@@ -450,10 +464,22 @@
   </div>
   </div>
 
-  <!-- Grown-ups: the notebook settings, opened by the key on Home (DESIGN.md section 8). No parent gate yet. -->
+  <!-- The parent gate (DESIGN.md section 1): a sum written in words and three answers. Only a grown-up gets through.
+       Used by askGrownUp() in the code: the key on Home, and later the photo pages and typed words. -->
+  <div class="overlay" id="gateBox">
+    <div class="card sheet gate"><div class="page">
+      <div class="cardhead"><button class="ico" id="closeGate" data-icon="close" aria-label="Close"></button></div>
+      <p class="gatefor">For grown-ups</p>
+      <p class="gateq" id="gateQ"></p>
+      <div class="gateans" id="gateAns"></div>
+      <p class="gatemsg" id="gateMsg" aria-live="polite"></p>
+    </div></div>
+  </div>
+
+  <!-- Grown-ups: the notebook settings, opened by the key on Home, behind the parent gate (DESIGN.md section 8). -->
   <div class="overlay" id="setBox">
-    <div class="card settings">
-      <div class="cardhead"><h2>Grown-ups</h2><button class="t" id="closeSet" aria-label="Close">✕</button></div>
+    <div class="card sheet settings"><div class="page">
+      <div class="cardhead"><h2>Grown-ups</h2><button class="ico" id="closeSet" data-icon="close" aria-label="Close"></button></div>
       <p class="hint">How the notebook looks. Saved on this device.</p>
       <h3>Paper</h3>
       <div class="seg" data-key="paper"><button data-v="grain">Soft grain</button><button data-v="laid">Laid lines</button><button data-v="dots">Dot grid</button><button data-v="plain">Plain</button></div>
@@ -467,7 +493,7 @@
       <h3>Pictures</h3>
       <div class="seg" data-key="tilt"><button data-v="on">Tilted, as if pasted in</button><button data-v="off">Straight</button></div>
       <button class="t big" id="setDone">Done</button>
-    </div>
+    </div></div>
   </div>
 
   <div class="overlay" id="palBox">
@@ -3711,6 +3737,7 @@
     clearBox.classList.remove('show');  // ...and the "Start again?" pop-up
     toolBox.classList.remove('show');   // ...and the tool pop-up
     setBox.classList.remove('show');    // ...and the grown-ups settings
+    $('gateBox').classList.remove('show');   // ...and the parent gate
     const home = () => show({ scr: 'home' });   // used if something in st is not found
     document.querySelectorAll('.wordform').forEach(e => e.remove());
     if (st.scr === 'act') {
@@ -3772,10 +3799,48 @@
     applySettings();   // changes show straight away behind the pop-up
   });
   const closeSet = () => setBox.classList.remove('show');
-  $('grownBtn').onclick = () => setBox.classList.add('show');
+  $('grownBtn').onclick = () => askGrownUp(() => setBox.classList.add('show'));   // the key: the gate, then the settings
   $('closeSet').onclick = closeSet; $('setDone').onclick = closeSet;
   setBox.onclick = e => { if (e.target === setBox) closeSet(); };   // tap outside the card closes it too
   applySettings();
+
+  // The parent gate (DESIGN.md section 1). askGrownUp(then) asks "What is seven plus five?" with three answers;
+  // the right one closes the gate and runs then(). A wrong one shakes the card gently and asks a new sum.
+  // The numbers are written as words so a child who is learning to read can't easily answer.
+  function askGrownUp(then) {
+    const gateBox = $('gateBox'), card = gateBox.querySelector('.gate');
+    const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+    const rnd = n => Math.floor(Math.random() * n);
+    const close = () => gateBox.classList.remove('show');
+    function newSum(msg) {
+      let a, b;
+      do { a = 3 + rnd(7); b = 3 + rnd(7); } while (a + b < 11);   // each from three to nine, adding up to 11 or more:
+      const sum = a + b;                                             // too hard to count on fingers
+      const answers = [sum];
+      while (answers.length < 3) {   // two wrong answers close to the right one
+        const n = sum + (rnd(2) ? 1 : -1) * (1 + rnd(3));
+        if (!answers.includes(n)) answers.push(n);
+      }
+      for (let i = answers.length - 1; i > 0; i--) { const j = rnd(i + 1); [answers[i], answers[j]] = [answers[j], answers[i]]; }   // shuffle
+      $('gateQ').textContent = `What is ${WORDS[a]} plus ${WORDS[b]}?`;
+      $('gateMsg').textContent = msg || '';
+      const g = $('gateAns'); g.innerHTML = '';
+      answers.forEach(n => {
+        const btn = document.createElement('button');
+        btn.textContent = n;
+        btn.onclick = () => {
+          if (n === sum) { close(); then(); return; }
+          card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');   // restart the shake
+          newSum('Not quite. Here is another one.');
+        };
+        g.appendChild(btn);
+      });
+    }
+    $('closeGate').onclick = close;
+    gateBox.onclick = e => { if (e.target === gateBox) close(); };   // tap outside the card closes it too
+    newSum();
+    gateBox.classList.add('show');
+  }
 
   // Always open on Home
   history.replaceState({ scr: 'home' }, '');
