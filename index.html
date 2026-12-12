@@ -17,6 +17,7 @@
     --paper:color-mix(in oklab, var(--cover) 5%, var(--paper-base));   /* the page: paper, lightly tinted by the cover */
     --soft:#EAE0D0;    /* darker paper: tool buttons, info panels, unselected states */
     --sheet:#FFFCF6;   /* sheets: picture cards, pop-ups, the colouring stage */
+    --page:#FFFFFF;    /* the white page inside a sheet's cream margin (the pictures are this white) */
     --muted:#6E6157;   /* secondary text, hairlines */
     --cream:#F7F0E4;   /* text and marks on ink and on dark colour blocks */
     --danger:#c62828;  /* "Yes, start again" and other destructive actions */
@@ -39,11 +40,8 @@
     /* Spacing: use only these steps */
     --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;
     /* Corners */
-    --r-sheet:3px;   /* sheets of paper: picture cards */
-    --r-block:10px;  /* colour-block cards */
-    --r-sm:12px;     /* small buttons, previews */
-    --r-md:18px;     /* pop-ups, the stage, tool buttons */
-    --r-pill:999px;  /* pills and round buttons */
+    --r-sheet:3px;   /* every corner: Home cards, picture sheets, the stage, pop-ups, panels and square buttons (DESIGN.md section 5) */
+    --r-pill:999px;  /* round things only: round buttons, swatches, artist and tool circles */
     /* Shadows, tinted with ink */
     --shadow-1:0 1px 4px rgba(42,35,32,.18);   /* small buttons */
     --shadow-paper:0 1px 0 rgba(42,35,32,.06), 0 14px 22px -14px rgba(42,35,32,.45);   /* sheets and cards lying on the paper */
@@ -54,81 +52,96 @@
   body { display:flex; flex-direction:column; align-items:center; padding:12px; gap:10px; min-height:100vh; }
   h1 { font-size:1.2rem; margin:0; }
   .stage { position:relative; touch-action:none; width:min(100%, 600px, max(300px, calc((100svh - 300px) * .75)));
-    aspect-ratio:3/4; background:var(--sheet); border-radius:var(--r-md);
+    aspect-ratio:3/4; background:var(--sheet); border-radius:var(--r-sheet);
     box-shadow:var(--shadow-2); overflow:hidden; }
   .stage canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
   #lines { pointer-events:none; }
   /* Controls under the picture: one row (palette button, tools, sizes), then the colours */
   .row { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px 12px; width:min(100%, 600px); }
-  /* The toolbox button: 🧰, then the tool in use (with its colour dot) */
-  .toolbox { flex:none; display:flex; align-items:center; gap:6px; min-height:52px; padding:4px 6px 4px 10px; border:none; border-radius:var(--r-pill);
+  /* The toolbox button: a drawn toolbox, then the tool in use (with its colour dot) */
+  .toolbox { flex:none; display:flex; align-items:center; gap:6px; min-height:52px; padding:4px 6px 4px 10px; border:none; border-radius:var(--r-sheet);
     background:var(--sheet); cursor:pointer; box-shadow:var(--shadow-1); }
-  .toolbox .tb { font-size:1.7rem; line-height:1; }
-  .toolbox .now { position:relative; display:grid; place-items:center; width:42px; height:42px; border-radius:50%;
-    background:var(--soft); font-size:1.4rem; box-shadow:0 0 0 3px var(--ink); }
-  .toolbox .now svg { width:28px; height:28px; }
-  /* The tool pop-up: tool buttons, then (for Shapes) the shape options, then "Let's colour!" */
-  #toolBox .card { max-width:460px; max-height:90svh; overflow:auto; display:flex; flex-direction:column; gap:12px; }
-  #toolDone { align-self:center; min-height:52px; font-size:1.1rem; padding:10px 22px; }
-  .traytools { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; }
-  .tbtn { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; width:72px; height:72px;
-    border-radius:var(--r-md); border:none; padding:0; cursor:pointer; background:var(--soft); color:var(--ink); font:inherit; font-size:.8rem; font-weight:700;
-    transition:transform .1s; }
-  .tbtn b { font-size:1.8rem; line-height:1; font-weight:400; }
-  .tbtn svg { width:32px; height:32px; }
-  .tbtn.on { background:var(--sheet); box-shadow:0 0 0 4px var(--ink); transform:scale(1.06); }
-  .tbtn .cur, .toolbox .cur { position:absolute; right:-4px; bottom:-4px; width:18px; height:18px; border-radius:50%;
-    background:#e53935; border:2px solid var(--sheet); box-shadow:0 0 0 1px rgba(0,0,0,.3); }   /* shows the tool's colour */
+  .toolbox .tb { display:grid; }
+  .toolbox .tb svg { width:28px; height:28px; }
+  /* the tool in use, as a tiny version of its sheet in the pop-up */
+  .toolbox .now { display:flex; flex-direction:column; width:36px; height:42px; padding:3px; border-radius:var(--r-sheet);
+    background:var(--sheet); box-shadow:0 0 0 1px rgba(42,35,32,.12), 0 6px 8px -6px rgba(42,35,32,.5); }
+  .toolbox .now .disc { flex:1; }
+  .toolbox .now .strip { height:5px; margin-top:2px; }
+  .toolbox .now svg { width:20px; height:20px; }
+  /* The tool pop-up: ✕, the tool buttons, then (for Shapes) the shape options, then the round ✓ (done) */
+  #toolBox .card { max-width:460px; }
+  #toolBox .page { display:flex; flex-direction:column; gap:12px; }
+  #toolDone { align-self:center; margin-top:var(--sp-4); }
+  /* Tool buttons: tiny pasted sheets, like the picture cards. Cream margin, the drawing on a white page,
+     a strip of the tool's colour at the bottom (paper dashes for the eraser). Slightly tilted, like the pictures.
+     The one in use straightens, lifts and gets a piece of tape (DESIGN.md section 5). */
+  .traytools { display:flex; justify-content:center; gap:var(--sp-4); flex-wrap:wrap; margin:var(--sp-3) 0 var(--sp-2); }
+  .tbtn { position:relative; display:flex; flex-direction:column; width:58px; height:68px; padding:5px; border:none; border-radius:var(--r-sheet); cursor:pointer;
+    background:var(--sheet); box-shadow:var(--shadow-paper), 0 0 0 1px rgba(42,35,32,.06); transition:transform .15s, rotate .15s, box-shadow .15s; }
+  .tbtn:nth-child(odd) { rotate:-2deg; } .tbtn:nth-child(even) { rotate:1.5deg; }
+  body.straight .tbtn { rotate:none; }
+  .tbtn .disc { flex:1; }
+  .tbtn svg { width:28px; height:28px; }
+  .tbtn.on { rotate:none; transform:translateY(-3px); box-shadow:0 18px 22px -14px rgba(42,35,32,.55), 0 0 0 1px rgba(42,35,32,.08); }
+  .tbtn.on::before { content:""; position:absolute; left:50%; top:-8px; width:34px; height:14px; translate:-50% 0; rotate:-4deg;
+    background:color-mix(in srgb, var(--tape) 75%, transparent); }   /* the tape */
+  .tbtn .disc, .toolbox .now .disc { display:grid; place-items:center; border-radius:1px; background:var(--page); }
+  .tbtn .strip, .toolbox .now .strip { display:block; height:9px; margin-top:4px; border-radius:1px; background:var(--tc); }
+  .tbtn .strip.none, .toolbox .now .strip.none { background:repeating-linear-gradient(90deg, var(--soft) 0 4px, var(--page) 4px 8px); }   /* the eraser: no colour */
+  svg.fl { fill:var(--ink); stroke:var(--ink); stroke-width:0; stroke-linecap:round; stroke-linejoin:round; }   /* solid tool drawings */
   /* Shapes: the shape buttons, then preview + size slider + filled/outline */
   .shapeopts { display:none; flex-direction:column; gap:10px; border-top:2px dashed var(--soft); padding-top:10px; }
   .shapeopts.show { display:flex; }
   .shapes { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; justify-items:center; }
-  .shp { width:50px; height:50px; border-radius:var(--r-sm); border:none; padding:5px; cursor:pointer; background:var(--soft); }
+  .shp { width:50px; height:50px; border-radius:var(--r-sheet); border:none; padding:3px; cursor:pointer; background:var(--soft); }
   .shp.on { background:var(--sheet); box-shadow:0 0 0 3px var(--ink); }
   .shp svg { width:100%; height:100%; display:block; }
-  .shp path, .tbtn path, .toolbox path, .mode path { stroke:var(--ink); stroke-width:7; stroke-linejoin:round; }
+  .shp path, svg.stamp path, .mode path { stroke:var(--ink); stroke-width:7; stroke-linejoin:round; }
   .shapectl { display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; }
-  .preview { flex:none; width:80px; height:80px; border-radius:var(--r-sm); background:var(--soft); display:grid; place-items:center; }
+  .preview { flex:none; width:80px; height:80px; border-radius:var(--r-sheet); background:var(--soft); display:grid; place-items:center; }
   .preview svg { display:block; transition:width .12s, height .12s; }
   .slider { flex:1; min-width:130px; max-width:240px; display:flex; flex-direction:column; align-items:center; gap:2px; font-weight:700; font-size:.9rem; }
   .slider input { width:100%; height:40px; margin:0; accent-color:var(--ink); cursor:pointer; }
   .slider input::-webkit-slider-thumb { width:34px; height:34px; }
   .slider input::-moz-range-thumb { width:30px; height:30px; border-radius:50%; background:var(--ink); border:3px solid var(--sheet); box-shadow:0 0 0 1px var(--ink); }
   .slider input::-moz-range-track { height:10px; border-radius:5px; background:var(--soft); }
-  .fillmode { display:flex; gap:6px; padding:4px; border-radius:var(--r-md); background:var(--soft); }
-  .mode { display:flex; flex-direction:column; align-items:center; gap:2px; width:64px; min-height:60px; border:none; border-radius:var(--r-sm); padding:4px;
+  .fillmode { display:flex; gap:6px; padding:4px; border-radius:var(--r-sheet); background:var(--soft); }
+  .mode { display:grid; place-items:center; width:56px; min-height:56px; border:none; border-radius:var(--r-sheet); padding:4px;
     background:none; color:var(--ink); font:inherit; font-size:.75rem; font-weight:700; cursor:pointer; }
-  .mode svg { width:28px; height:28px; }
+  .mode svg { width:34px; height:34px; }
   .mode path { fill:var(--ink); }
   .mode path.o { fill:none; stroke-width:16; }
   .mode.on { background:var(--sheet); box-shadow:0 0 0 3px var(--ink); }
   @media (max-width:520px) {   /* phones: a tighter tool pop-up */
-    #toolBox .card { gap:10px; } .shapeopts { gap:8px; padding-top:8px; }
-    .tbtn { width:66px; height:62px; } .tbtn b { font-size:1.6rem; }
+    #toolBox .page { gap:10px; } .shapeopts { gap:8px; padding-top:8px; }
+    .traytools { gap:var(--sp-3); }
     .shp { width:46px; height:46px; }
     .shapectl { flex-wrap:nowrap; gap:8px; } .preview { width:64px; height:64px; }
-    .slider { min-width:0; } .mode { width:54px; min-height:56px; }
+    .slider { min-width:0; } .mode { width:50px; min-height:52px; }
   }
-  .palbtn { display:flex; align-items:center; gap:7px; min-height:48px; padding:6px 12px 6px 7px; border:none; border-radius:var(--r-pill);
+  .palbtn { display:flex; align-items:center; gap:7px; min-height:52px; padding:6px 12px 6px 7px; border:none; border-radius:var(--r-sheet);
     background:var(--sheet); color:var(--ink); font:inherit; font-weight:700; font-size:1rem; cursor:pointer; box-shadow:var(--shadow-1); }
   .palbtn span { max-width:5em; line-height:1.05; text-align:left; }   /* long artist names go on two short lines */
   @media (max-width:430px) { .row { gap:8px; } }
   .pie { display:block; width:34px; height:34px; border-radius:50%; border:2px solid var(--sheet); box-shadow:0 0 0 1px rgba(0,0,0,.25); }
-  .palette { --sw:44px; width:min(100%, 600px); display:grid; grid-template-columns:repeat(var(--cols, 8), var(--sw));
-    justify-content:center; gap:6px; }
-  .sw { width:var(--sw); height:var(--sw); border-radius:50%; border:3px solid var(--sheet); padding:0; cursor:pointer;
+  /* The swatches: full rows reach both edges of the picture; a shorter last row sits in the middle.
+     fitSwatches() in the code sets the swatch size (--sw) and the space between them (--gap). */
+  .palette { --sw:44px; --gap:6px; width:min(100%, 600px); display:flex; flex-wrap:wrap; justify-content:center; gap:8px var(--gap); }
+  .sw { flex:none; width:var(--sw); height:var(--sw); border-radius:50%; border:3px solid var(--sheet); padding:0; cursor:pointer;
     box-shadow:0 0 0 1px rgba(0,0,0,.18); transition:transform .1s; }
   .sw.light { box-shadow:0 0 0 2px rgba(0,0,0,.45); }   /* cream, yellow...: a darker ring so they show on white */
-  .sw.on { box-shadow:0 0 0 3px var(--ink); transform:scale(1.12); }
+  .sw.on { outline:1.5px solid var(--ink); outline-offset:3px; }   /* a fine pencil circle around the chosen colour */
   /* The artist picker pop-up: a grid of big round buttons, then the chosen artist's name, dates and fact */
-  .artists { display:grid; grid-template-columns:repeat(auto-fill, minmax(76px, 1fr)); gap:12px 6px; margin:12px 0 4px; }
+  .artists { display:grid; grid-template-columns:repeat(auto-fill, minmax(76px, 1fr)); gap:14px 6px; margin:12px 0 4px; }
   .artbtn { display:flex; flex-direction:column; align-items:center; gap:4px; padding:0; border:none; background:none;
     color:var(--ink); font:inherit; font-size:.8rem; font-weight:700; line-height:1.1; cursor:pointer; }
-  .artbtn .pie { position:relative; width:64px; height:64px; border:3px solid var(--sheet); transition:transform .1s; }
-  .artbtn.on .pie { box-shadow:0 0 0 4px var(--ink); transform:scale(1.06); }
-  .artbtn svg { position:absolute; inset:16px; width:26px; height:26px; padding:3px; border-radius:50%;
-    background:var(--sheet); fill:var(--ink); stroke:var(--ink); stroke-width:0; stroke-linecap:round; stroke-linejoin:round; }
-  .artinfo { margin-top:10px; padding:12px; border-radius:var(--r-md); background:var(--soft); }
+  /* Artist buttons: the colour circle, a white disc with the drawing, a fine pencil circle around the chosen one */
+  .artbtn .pie { position:relative; width:60px; height:60px; border:none; box-shadow:0 0 0 1px rgba(0,0,0,.12); }
+  .artbtn .disc { position:absolute; inset:6px; display:grid; place-items:center; border-radius:50%; background:var(--page); }
+  .artbtn.on .pie { outline:1.5px solid var(--ink); outline-offset:4px; }
+  .artbtn svg { width:28px; height:28px; fill:var(--ink); stroke:var(--ink); stroke-width:0; stroke-linecap:round; stroke-linejoin:round; }
+  .artinfo { margin-top:10px; padding:12px; border-radius:var(--r-sheet); background:var(--soft); }
   .artinfo b { display:block; font-family:var(--font-ui); font-size:1.4rem; }
   .artinfo small { display:block; margin-top:2px; color:var(--muted); }
   .artinfo p { font-size:1.05rem; margin:8px 0; }
@@ -142,7 +155,16 @@
   button.say.round { flex:none; width:36px; height:36px; min-height:0; padding:0; align-items:center; justify-content:center; font-size:1.1rem; }
   .cardhead { display:flex; align-items:center; justify-content:space-between; }
   .cardhead h2 { margin:0; font-size:1.3rem; }
-  #palBox .card { max-height:90svh; overflow:auto; }
+  .cardhead button:only-child { margin-left:auto; }   /* a pop-up without a heading: ✕ stays top right */
+  /* Lines in icons.js: ink, round ends, the same thickness everywhere */
+  svg.ln { fill:none; stroke:var(--ink); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  button.ico svg.ln { stroke-width:2.4; }
+  /* ✓ done: the round Back shape, filled with ink. 56 px, a main action for the child (DESIGN.md section 5) */
+  button.ico.ok { width:56px; height:56px; background:var(--ink); }
+  button.ico.ok svg { width:28px; height:28px; stroke:var(--cream); stroke-width:2.8; }
+  /* The two pop-ups are sheets, like the picture cards: a cream margin around a white page */
+  .card.sheet { max-height:90svh; overflow:auto; padding:var(--sp-2); box-shadow:var(--shadow-paper); }
+  .card.sheet .page { background:var(--page); border-radius:1px; padding:var(--sp-4) var(--sp-3); }
   .tools { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; max-width:600px; }
   button.t { font:inherit; font-size:.92rem; padding:9px 14px; border-radius:var(--r-pill); border:none; min-height:40px;
     background:var(--sheet); color:var(--ink); box-shadow:var(--shadow-1); cursor:pointer; }
@@ -158,16 +180,16 @@
   .dot { width:44px; height:44px; border-radius:50%; border:none; background:var(--sheet); cursor:pointer;
     box-shadow:var(--shadow-1); display:grid; place-items:center; padding:0; }
   .dot i { display:block; border-radius:50%; background:var(--ink); }
-  .dot.on { box-shadow:0 0 0 3px var(--ink); }
+  .dot.on { outline:1.5px solid var(--ink); outline-offset:3px; }   /* the same pencil circle as the swatches */
 
   .overlay { position:fixed; inset:0; background:var(--dim); display:none; place-items:center; padding:14px; z-index:10; }
   .overlay.show { display:grid; }
-  .card { background:var(--sheet); border-radius:var(--r-md); padding:14px; text-align:center; max-width:420px; width:100%; }
-  .card img { width:100%; border-radius:var(--r-sm); display:block; }
+  .card { background:var(--sheet); border-radius:var(--r-sheet); padding:14px; text-align:center; max-width:420px; width:100%; }
+  .card img { width:100%; border-radius:var(--r-sheet); display:block; }
   .card p { margin:10px 0; font-size:.95rem; }
   /* "Start again?" pop-up: the picture, then two big buttons far apart, so one stray tap can't wipe it */
   #clearBox h2 { margin:4px 0 0; font-family:var(--font-ui); font-size:1.6rem; }
-  #clearPic canvas { width:50%; margin:10px auto 4px; display:block; border-radius:var(--r-sm); box-shadow:var(--shadow-1); }
+  #clearPic canvas { width:50%; margin:10px auto 4px; display:block; border-radius:var(--r-sheet); box-shadow:var(--shadow-1); }
   .ask { display:flex; flex-direction:column; gap:18px; margin-top:12px; }
   .ask button.t { font-size:1.15rem; min-height:58px; font-weight:700; }
   .ask button.warn { color:var(--danger); box-shadow:0 0 0 2px var(--danger); }
@@ -178,15 +200,16 @@
   .screen.on { display:flex; }
   .bar { display:flex; align-items:center; gap:12px; width:min(100%, 600px); }
   .bar h1 { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  /* Undo / Start over / Save: round icon buttons at the top right of the colouring screen */
-  .acts { display:flex; gap:6px; flex:none; }
-  .acts button.t { min-width:44px; min-height:44px; padding:8px 10px; font-size:1.1rem; }
+  /* Undo / Start again / Keep: round icon buttons at the top right of the colouring screen, drawn like Back.
+     48 px each (DESIGN.md section 5), 10 px apart. */
+  .acts { display:flex; gap:10px; flex:none; }
+  button.ico { width:48px; height:48px; }
   /* Back: the same round button with a drawn arrow on every screen (DESIGN.md principle 4). 56 px seen, 64 px to tap. */
-  button.back { position:relative; flex:none; width:56px; height:56px; padding:0; border-radius:var(--r-pill); cursor:pointer;
+  button.back, button.ico { position:relative; flex:none; width:56px; height:56px; padding:0; border-radius:var(--r-pill); cursor:pointer;
     border:1.5px solid var(--ink); background:var(--sheet); display:grid; place-items:center; box-shadow:var(--shadow-paper); transition:transform .1s; }
   button.back::before { content:""; position:absolute; inset:-5px; border-radius:var(--r-pill); }   /* a bigger tap area */
-  button.back:active { transform:scale(.94); }
-  button.back svg { width:24px; height:24px; fill:none; stroke:var(--ink); stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+  button.back:active, button.ico:active { transform:scale(.94); }
+  button.back svg, button.ico svg { width:24px; height:24px; fill:none; stroke:var(--ink); stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
   /* Set lists and sets: an optional quiet title (a setting later: body.notitle hides it) */
   .bar { position:relative; }
   .bar h1.quiet { font-size:1.35rem; font-style:italic; font-weight:400; font-variation-settings:'opsz' 36; padding-right:64px; }
@@ -207,7 +230,7 @@
     font-size:.8rem; letter-spacing:.2em; color:var(--muted); }
   .edition::before, .edition::after { content:""; width:44px; height:1px; background:currentColor; opacity:.5; }
   .tiles { display:grid; grid-template-columns:1fr 1fr; gap:18px; width:100%; padding:0 var(--sp-2); }
-  .tile { position:relative; aspect-ratio:3/4.4; border:none; padding:0; cursor:pointer; overflow:hidden; border-radius:var(--r-block);
+  .tile { position:relative; aspect-ratio:3/4.4; border:none; padding:0; cursor:pointer; overflow:hidden; border-radius:var(--r-sheet);
     font:inherit; container-type:inline-size; box-shadow:var(--shadow-paper); transition:transform .1s, background-color .6s, color .6s; }
   .tile:active { transform:scale(.97); }
   .tile:focus-visible { outline:3px solid var(--ink); outline-offset:3px; }
@@ -299,11 +322,14 @@
   .wordform { display:flex; gap:8px; padding:0 0 4px; width:min(100%, 640px); }
   .wordform input { flex:1; min-width:0; font:inherit; font-size:16px; padding:9px 14px; border-radius:var(--r-pill); border:2px solid var(--soft); background:var(--sheet); color:var(--ink); }
   @media (max-width:380px) {   /* small phones: slightly smaller buttons so the row stays on one line */
-    .dot { width:40px; height:40px; } .tbtn { width:64px; height:64px; } .shp { width:44px; height:44px; } .palbtn .pie { width:30px; height:30px; }
+    .dot { width:40px; height:40px; } .shp { width:44px; height:44px; } .palbtn .pie { width:30px; height:30px; }
     .palbtn { padding:5px 10px 5px 6px; gap:6px; } .palbtn span { font-size:.9rem; }
   }
   /* On a phone the "side" wrapper does nothing: its children lay out as if it weren't there */
   .side { display:contents; }
+  /* Colouring: the top bar, the control row, the swatches and the fact line are exactly as wide as the picture,
+     so everything lines up with its left and right edges (same width as .stage above) */
+  #scrColour .bar, #scrColour .row, #scrColour .palette, #scrColour .factline { width:min(100%, 600px, max(300px, calc((100svh - 300px) * .75))); }
 
   /* ================= Wide screens: computer, tablet on its side (DESIGN.md section 9, "Screen sizes") =================
      The notebook lies open on the desk. Home and colouring are two facing pages with a fold in the middle;
@@ -334,7 +360,7 @@
 
     /* Colouring: the picture on the left page, everything else on the right */
     #scrColour.on { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:auto 1fr; column-gap:96px; row-gap:var(--sp-4); }
-    #scrColour .bar { grid-column:1 / -1; }
+    #scrColour .bar { grid-column:1 / -1; width:100%; }
     #scrColour .stage { grid-column:1; justify-self:center; align-self:center; width:min(100%, calc((100svh - 48px - 64px - 56px - 16px) * .75)); }
     #scrColour .side { grid-column:2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--sp-5); }
     #scrColour .side .row, #scrColour .side .palette, #scrColour .side .factline { width:min(100%, 460px); }
@@ -364,25 +390,25 @@
 
   <!-- Level 2: one activity (Colouring, Writing...) shows its sets -->
   <div class="screen" id="scrAct">
-    <div class="bar"><button class="back" data-back aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h1 class="quiet" id="actTitle"></h1><div class="ribbon"></div></div>
+    <div class="bar"><button class="back" data-back data-icon="back" aria-label="Back"></button><h1 class="quiet" id="actTitle"></h1><div class="ribbon"></div></div>
     <div class="grid two" id="actGrid"></div>
   </div>
 
   <!-- Level 3: one set shows its pictures -->
   <div class="screen" id="scrSet">
-    <div class="bar"><button class="back" data-back aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h1 class="quiet" id="setTitle"></h1><div class="ribbon"></div></div>
+    <div class="bar"><button class="back" data-back data-icon="back" aria-label="Back"></button><h1 class="quiet" id="setTitle"></h1><div class="ribbon"></div></div>
     <div class="grid two" id="grid"></div>
   </div>
 
   <!-- Level 4: colouring a picture -->
   <div class="screen" id="scrColour">
   <div class="bar">
-    <button class="back" data-back aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <button class="back" data-back data-icon="back" aria-label="Back"></button>
     <h1 class="sr" id="title"></h1>
     <div class="acts">
-      <button class="t" id="undoBtn" title="Undo" aria-label="Undo">↩️</button>
-      <button class="t" id="clearBtn" title="Start over" aria-label="Start over">🗑️</button>
-      <button class="t" id="saveBtn" title="Save" aria-label="Save">💾</button>
+      <button class="ico" id="undoBtn" data-icon="undo" title="Undo" aria-label="Undo"></button>
+      <button class="ico" id="clearBtn" data-icon="bin" title="Start again" aria-label="Start again"></button>
+      <button class="ico" id="saveBtn" data-icon="keep" title="Keep" aria-label="Keep"></button>
     </div>
   </div>
 
@@ -396,7 +422,7 @@
   <!-- Control row: palette button (opens the picker), toolbox (opens the tool pop-up, shows the tool in use), brush sizes -->
   <div class="row">
     <button class="palbtn" id="palBtn" title="Choose colours" aria-label="Choose colours"><i class="pie" id="palPie"></i><span id="palName"></span></button>
-    <button class="toolbox" id="toolBtn" title="Tools" aria-label="Tools" aria-expanded="false"><span class="tb">🧰</span><span class="now" id="toolNow"></span></button>
+    <button class="toolbox" id="toolBtn" title="Tools" aria-label="Tools" aria-expanded="false"><span class="tb" data-icon="toolbox"></span><span class="now" id="toolNow"></span></button>
     <div class="sizes" id="sizes"></div>
     <button class="dot cyc" id="sizeCycle"></button>
   </div>
@@ -428,7 +454,7 @@
   </div>
 
   <div class="overlay" id="palBox">
-    <div class="card">
+    <div class="card sheet"><div class="page">
       <div class="cardhead"><h2>Choose an artist</h2><button class="t" id="closePal" aria-label="Close">✕</button></div>
       <div class="artists" id="palList"></div>
       <div class="artinfo">
@@ -436,27 +462,28 @@
         <p id="infoFact"></p>
         <div class="btns"><button class="t say" id="infoSay">🔊 Listen</button><button class="t big" id="palDone">🎨 Let's colour!</button></div>
       </div>
-    </div>
+    </div></div>
   </div>
 
-  <!-- The tool pop-up (opened by 🧰), like the artist picker. The tool buttons are made by the code from TOOLS. -->
+  <!-- The tool pop-up (opened by the toolbox button), like the artist picker. No words: pictures only.
+       The tool buttons are made by the code from TOOLS. -->
   <div class="overlay" id="toolBox">
-    <div class="card">
-      <div class="cardhead"><h2>Choose a tool</h2><button class="t" id="closeTool" aria-label="Close">✕</button></div>
+    <div class="card sheet"><div class="page">
+      <div class="cardhead"><button class="ico" id="closeTool" data-icon="close" aria-label="Close"></button></div>
       <div class="traytools" id="trayTools"></div>
       <div class="shapeopts" id="shapeOpts">
         <div class="shapes" id="shapeList"></div>
         <div class="shapectl">
           <div class="preview" aria-hidden="true"><svg id="shapePrev" viewBox="-10 -10 120 120"><path></path></svg></div>
-          <label class="slider"><input type="range" id="shapeSize" min="0" max="3" step="1" value="1" aria-label="Shape size"><span id="sizeName"></span></label>
+          <label class="slider"><input type="range" id="shapeSize" min="0" max="3" step="1" value="1" aria-label="Shape size"><span class="sr" id="sizeName"></span></label>
           <div class="fillmode">
-            <button class="mode" id="solidBtn" title="Filled shape"><svg viewBox="-10 -10 120 120"><path d="M50 0A50 50 0 1 1 50 100A50 50 0 1 1 50 0Z"/></svg>Filled</button>
-            <button class="mode" id="hollowBtn" title="Outline only"><svg viewBox="-10 -10 120 120"><path class="o" d="M50 0A50 50 0 1 1 50 100A50 50 0 1 1 50 0Z"/></svg>Outline</button>
+            <button class="mode" id="solidBtn" title="Filled shape" aria-label="Filled shape"><svg viewBox="-10 -10 120 120"><path d="M50 0A50 50 0 1 1 50 100A50 50 0 1 1 50 0Z"/></svg></button>
+            <button class="mode" id="hollowBtn" title="Outline only" aria-label="Outline only"><svg viewBox="-10 -10 120 120"><path class="o" d="M50 0A50 50 0 1 1 50 100A50 50 0 1 1 50 0Z"/></svg></button>
           </div>
         </div>
       </div>
-      <button class="t big" id="toolDone">🎨 Let's colour!</button>
-    </div>
+      <button class="ico ok" id="toolDone" data-icon="tick" title="Done" aria-label="Done"></button>
+    </div></div>
   </div>
 
   <div class="overlay" id="saveBox">
@@ -479,6 +506,7 @@
     </div>
   </div>
 
+<script src="icons.js"></script>
 <script src="palettes.js"></script>
 <script src="shapes.js"></script>
 <script>
@@ -486,6 +514,14 @@
   const W = 600, H = 800, S = 1.5, CW = W * S, CH = H * S, N = CW * CH;
   const MIN_AREA = 600;   // smallest colourable area, in drawing units² (about a 25×25 square)
   const TAU = Math.PI * 2;
+
+  // Icons come from icons.js: every element with data-icon="<name>" gets that drawing.
+  // Without icons.js, Back keeps a plain arrow so Frida can always go back.
+  const ICON = (typeof ICONS !== 'undefined') ? ICONS : { back: '<path d="M19 12H5M11 6l-6 6 6 6"/>' };
+  const SOLID = (typeof TOOL_ICONS !== 'undefined') ? TOOL_ICONS : {};
+  const icon = name => SOLID[name] ? `<svg class="fl" viewBox="0 0 24 24" aria-hidden="true">${SOLID[name]}</svg>`   // the tools: solid
+    : `<svg class="ln" viewBox="0 0 24 24" aria-hidden="true">${ICON[name] || ''}</svg>`;                              // the rest: lines
+  document.querySelectorAll('[data-icon]').forEach(el => { if (ICON[el.dataset.icon]) el.innerHTML = icon(el.dataset.icon); });
 
   // Colour palettes (artists) come from palettes.js, loaded just before this script: edit them there.
   // If that file is missing, the game still works with these basic colours.
@@ -3370,27 +3406,34 @@
   // Picking a colour while the eraser is on goes back to the last painting tool (fill or brush).
   // A colour goes to the active tool only. With the eraser on, it goes to the last painting tool, which comes back.
   const setColor = hex => { if (!toolOf(mode).colour) setMode(lastPaint); toolColor[mode] = hex; showColors(); };
-  // Show each tool's colour in its dot, colour the shapes, and ring the swatch of the active tool's colour.
+  // Each tool's sheet shows its colour in its strip (the eraser has none), the shapes take the Shapes colour,
+  // and the swatch of the active tool's colour gets its ring.
   function showColors() {
     trayTools.querySelectorAll('.tbtn').forEach(b => {
-      const t = toolOf(b.dataset.id), c = b.querySelector('.cur');
-      if (c) c.style.background = toolColor[t.id];
+      const t = toolOf(b.dataset.id);
+      if (t.colour) b.style.setProperty('--tc', toolColor[t.id]);
       if (!t.icon) b.querySelector('svg').outerHTML = toolIcon(t);   // the Shapes button shows the chosen shape, in its colour
     });
     const t = toolOf(mode), hex = t.colour ? toolColor[mode] : null;
-    toolNow.innerHTML = toolIcon(t) + (hex ? `<i class="cur" style="background:${hex}"></i>` : '');
+    toolNow.innerHTML = `<i class="disc">${toolIcon(t)}</i><i class="strip${hex ? '' : ' none'}"></i>`;   // the tool in use, as a tiny sheet
+    if (hex) toolNow.style.setProperty('--tc', hex); else toolNow.style.removeProperty('--tc');
     shapeList.querySelectorAll('path').forEach(p => p.style.fill = toolColor.shape);
     showShapeOpts();
     pal.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', s.dataset.hex === hex));
   }
   // Spread the swatches over as few rows as possible, the same number in each row (e.g. 9 swatches: 5 + 4),
   // keeping each swatch between 38 and 48px wide: big and round, easy for small fingers.
+  // Then the space between them grows so a full row reaches both edges of the picture, whatever the artist.
   function fitSwatches() {
     const n = pal.children.length, w = pal.clientWidth, gap = 6;
     if (!n || !w) return;
     for (let rows = 1; ; rows++) {
-      const cols = Math.ceil(n / rows), sw = (w - (cols - 1) * gap) / cols;
-      if (sw >= 38 || cols === 1) { pal.style.setProperty('--cols', cols); pal.style.setProperty('--sw', Math.min(48, Math.floor(sw)) + 'px'); return; }
+      const cols = Math.ceil(n / rows), sw = Math.min(48, Math.floor((w - (cols - 1) * gap) / cols));
+      if (sw >= 38 || cols === 1) {
+        const space = cols > 1 ? Math.floor((w - cols * sw) / (cols - 1) * 10) / 10 : 0;   // rounded down so the row never spills
+        pal.style.setProperty('--sw', sw + 'px'); pal.style.setProperty('--gap', space + 'px');
+        return;
+      }
     }
   }
   new ResizeObserver(fitSwatches).observe(pal);   // also runs when the colouring screen appears
@@ -3465,7 +3508,7 @@
   PALS.forEach(p => {
     const b = document.createElement('button');
     b.className = 'artbtn'; b.dataset.id = p.id; b.title = p.name;
-    b.innerHTML = `<i class="pie" style="background:${pie(p)}"><svg viewBox="0 0 24 24" aria-hidden="true">${PAL_ICONS[p.icon] || PAL_ICONS.drop}</svg></i><span>${p.short}</span>`;
+    b.innerHTML = `<i class="pie" style="background:${pie(p)}"><i class="disc"><svg viewBox="0 0 24 24" aria-hidden="true">${PAL_ICONS[p.icon] || PAL_ICONS.drop}</svg></i></i><span>${p.short}</span>`;
     b.onclick = () => showPalette(p);
     palList.appendChild(b);
   });
@@ -3480,19 +3523,19 @@
   //   sizes: true   the brush size dots show in the row while it is in use
   //   opts          the id of an extra panel shown in the tray while it is in use
   const TOOLS = [
-    { id: 'fill',  name: 'Fill',   icon: '🪣', colour: true },
-    { id: 'brush', name: 'Brush',  icon: '🖌️', colour: true, sizes: true },
+    { id: 'fill',  name: 'Fill',   icon: 'fill', colour: true },     // icon: its drawing in icons.js
+    { id: 'brush', name: 'Brush',  icon: 'brush', colour: true, sizes: true },
     { id: 'shape', name: 'Shapes', colour: true, opts: 'shapeOpts' },   // its icon is the chosen shape
-    { id: 'erase', name: 'Eraser', icon: '🧽', sizes: true },
+    { id: 'erase', name: 'Eraser', icon: 'erase', sizes: true },
   ];
   const toolOf = id => TOOLS.find(t => t.id === id) || TOOLS[0];
-  const shapeSvg = (sh, style = '') => `<svg viewBox="-10 -10 120 120" aria-hidden="true"><path d="${sh.path}" style="${style}"></path></svg>`;
-  const toolIcon = t => t.icon ? `<b>${t.icon}</b>` : shapeSvg(shapeOpt.shape, 'fill:' + toolColor.shape);
+  const shapeSvg = (sh, style = '') => `<svg class="stamp" viewBox="-10 -10 120 120" aria-hidden="true"><path d="${sh.path}" style="${style}"></path></svg>`;
+  const toolIcon = t => t.icon ? icon(t.icon) : shapeSvg(shapeOpt.shape, 'fill:' + toolColor.shape);
   const toolBtn = $id('toolBtn'), toolNow = $id('toolNow'), trayTools = $id('trayTools');
   const shapeList = $id('shapeList'), shapeSize = $id('shapeSize');
   sizes = $id('sizes');
   const sizeCycle = $id('sizeCycle');
-  // 🧰 opens the tool pop-up. ✕, "Let's colour!" or a tap outside the card closes it.
+  // The toolbox button opens the tool pop-up. ✕, the round ✓ or a tap outside the card closes it.
   // Fill, Brush and Eraser have nothing more to choose, so picking one closes it straight away;
   // Shapes keeps it open to choose the shape, size and filled / outline.
   const toolBox = $id('toolBox');
@@ -3503,7 +3546,7 @@
   TOOLS.forEach(t => {
     const b = document.createElement('button');
     b.className = 'tbtn'; b.dataset.id = t.id; b.title = t.name; b.setAttribute('aria-label', t.name);
-    b.innerHTML = toolIcon(t) + t.name + (t.colour ? '<i class="cur"></i>' : '');
+    b.innerHTML = `<i class="disc">${toolIcon(t)}</i><i class="strip${t.colour ? '' : ' none'}"></i>`;   // no name: the drawing says it (the name is for screen readers)
     b.onclick = () => { setMode(t.id); if (!t.opts) setTray(false); };
     trayTools.appendChild(b);
   });
