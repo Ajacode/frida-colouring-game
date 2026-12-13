@@ -554,6 +554,7 @@
 
 <script src="icons.js"></script>
 <script src="palettes.js"></script>
+<script src="letters.js"></script>
 <script src="shapes.js"></script>
 <script>
 {
@@ -2361,45 +2362,159 @@
   };
 
   // ================= Letters & tracing =================
-  const GUIDE = '#cfcfcf';
-  const fitSize = (ctx, text, font, max, maxW) => { ctx.font = `${font.replace('{s}', 100)}`; const w = ctx.measureText(text).width; return Math.min(max, 100 * maxW / w); };
-  function bubbleText(h, text, x, y, maxSize, maxW) {
-    const { ctx } = h;
-    const size = fitSize(ctx, text, "700 {s}px KidRound, 'Arial Rounded MT Bold', sans-serif", maxSize, maxW);
-    ctx.save();
-    ctx.font = `700 ${size}px KidRound, 'Arial Rounded MT Bold', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.lineWidth = 5; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000';
-    ctx.fillText(text, x, y); ctx.strokeText(text, x, y);
-    ctx.restore();
-  }
-  function traceText(h, text, x, y, maxSize, maxW, chan = 40) {
-    const { ctx } = h;
-    const size = fitSize(ctx, text, "400 {s}px KidCursive, cursive", maxSize, maxW - chan);
-    ctx.save();
-    // faint school lines
-    ctx.strokeStyle = GUIDE; ctx.lineWidth = 3;
-    [0, .5, 1.1].forEach(k => { ctx.beginPath(); ctx.moveTo(20, y - size * k); ctx.lineTo(580, y - size * k); ctx.stroke(); });
-    ctx.font = `400 ${size}px KidCursive, cursive`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.strokeStyle = '#000'; ctx.lineWidth = chan + 10; ctx.strokeText(text, x, y);
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = chan; ctx.strokeText(text, x, y);
-    ctx.fillStyle = '#fff'; ctx.fillText(text, x, y);
-    ctx.fillStyle = GUIDE; ctx.fillText(text, x, y);
-    ctx.restore();
-  }
+  // Writing pages: letters and words drawn as dots along the middle of the pen line (like a tracing sheet),
+  // a solid dot where the pencil starts and a small arrow for the first direction. The letters come from
+  // the cursive font, so words keep its joins; letters.js only says where each letter starts.
+  // A page: the guided line at the top, then a practice line (see letterPage and wordPage below).
+  const GUIDE = '#d6d6d6';                        // the school lines
+  const STARTS = (typeof LETTER_STARTS !== 'undefined') ? LETTER_STARTS : {};
+  const PENFONT = px => `400 ${px}px KidCursive, cursive`;
   const cap1 = w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
-  const wordPage = word => h => {
-    const { sh } = h;
-    sh(heart(60, 70, 24)); sh(heart(540, 70, 24));
-    bubbleText(h, word.toUpperCase(), 300, 330, 230, 540);
-    traceText(h, cap1(word), 300, 640, 190, 560);
-  };
+  const isSmall = ch => ch !== ch.toUpperCase();
+  const hangs = text => /[fgjpqyQ]/.test(text);   // letters that go below the line
+  const penMeasure = document.createElement('canvas').getContext('2d');
+  const penWidth = (text, k) => { penMeasure.font = PENFONT(100 * k); return penMeasure.measureText(text).width; };
+
+  // The middle of the pen line: the text is drawn hidden, then its ink is peeled from both sides
+  // until a line one pixel wide is left (Zhang-Suen thinning). Kept in memory: the same line is used
+  // for the card and for the page.
+  const penCache = new Map();
+  function penLine(text, k) {
+    const key = text + '|' + k;
+    if (penCache.has(key)) return penCache.get(key);
+    const pad = 12, w = Math.ceil(penWidth(text, k) + 2 * pad), h = Math.ceil(200 * k + 2 * pad), oy = pad + 120 * k;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.font = PENFONT(100 * k); g.fillStyle = '#000'; g.fillText(text, pad, oy);
+    const img = g.getImageData(0, 0, w, h).data, m = new Uint8Array(w * h);
+    let ink = [];
+    for (let i = 0; i < w * h; i++) if (img[i * 4 + 3] > 128) { m[i] = 1; ink.push(i); }
+    for (let changed = true; changed;) {
+      changed = false;
+      for (let pass = 0; pass < 2; pass++) {
+        const del = [];
+        for (const i of ink) {
+          if (!m[i]) continue;
+          const x = i % w, y = (i - x) / w;
+          if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1) continue;
+          const p = [m[i - w], m[i - w + 1], m[i + 1], m[i + w + 1], m[i + w], m[i + w - 1], m[i - 1], m[i - w - 1]];
+          const b = p[0] + p[1] + p[2] + p[3] + p[4] + p[5] + p[6] + p[7];
+          if (b < 2 || b > 6) continue;
+          let a = 0; for (let j = 0; j < 8; j++) if (!p[j] && p[(j + 1) % 8]) a++;
+          if (a !== 1) continue;
+          if (pass ? (p[0] && p[2] && p[6]) || (p[0] && p[4] && p[6]) : (p[0] && p[2] && p[4]) || (p[2] && p[4] && p[6])) continue;
+          del.push(i);
+        }
+        del.forEach(i => { m[i] = 0; });
+        if (del.length) changed = true;
+      }
+      ink = ink.filter(i => m[i]);
+    }
+    const pts = [], ends = [];
+    ink.forEach(i => {
+      const x = i % w, y = (i - x) / w;
+      pts.push([x - pad, y - oy]);   // relative to the start of the line, on the baseline
+      if (m[i - w] + m[i - w + 1] + m[i + 1] + m[i + w + 1] + m[i + w] + m[i + w - 1] + m[i - 1] + m[i - w - 1] === 1) ends.push([x - pad, y - oy]);
+    });
+    pts.sort((p, q) => p[1] - q[1] || p[0] - q[0]);
+    penMeasure.font = PENFONT(100 * k);
+    const offs = [...text].map((_, i) => penMeasure.measureText(text.slice(0, i)).width);   // where each letter begins
+    const res = { pts, ends, offs };
+    penCache.set(key, res);
+    return res;
+  }
+
+  // Where the pencil goes down, in writing order. A small letter joined to the one before has no start of its own;
+  // the first small letter after a capital starts at the font's joining stroke; dots and bars come after the word.
+  function penStarts(text, L, k) {
+    const out = []; let chunk = 0;
+    const near = (x, y) => L.pts.reduce((b, p) => Math.hypot(p[0] - x, p[1] - y) < Math.hypot(b[0] - x, b[1] - y) ? p : b, L.pts[0]);
+    [...text].forEach((ch, i) => {
+      if (ch === ' ') { if (text[i - 1] !== ' ') chunk++; return; }
+      const prev = text[i - 1], x = L.offs[i], st = STARTS[ch] || [];
+      const first = !prev || prev === ' ', afterCap = !first && !isSmall(prev);
+      const at = ([u, v, dir], later) => ({ p: near(x + u * k, v * k), dir, later, chunk });
+      if (isSmall(ch) && !first && !afterCap) { st.slice(1).forEach(s => out.push(at(s, true))); return; }
+      if (isSmall(ch) && afterCap) {   // the joining stroke the font adds: start at its lower left end
+        const e = L.ends.filter(([a]) => a > x - 5 && a < x + 30 * k).sort((p, q) => (q[1] - p[1]) || (p[0] - q[0]))[0];
+        if (e && e[1] > -20 * k) { out.push({ p: e, dir: 300, chunk }); st.slice(1).forEach(s => out.push(at(s, true))); return; }
+      }
+      st.forEach((s, j) => out.push(at(s, j > 0 && isSmall(ch))));
+    });
+    const res = [];
+    for (let c = 0; c <= chunk; c++) res.push(...out.filter(s => s.chunk === c && !s.later), ...out.filter(s => s.chunk === c && s.later));
+    return res;
+  }
+
+  // One line of writing: x0 = where it begins, base = the baseline, k = size (1 = font size 100).
+  // dots: true = the dotted letters to trace (with arrows); false = only the starting dots, to write alone.
+  function writeLine(h, text, x0, base, k, dots) {
+    const { ctx } = h, L = penLine(text, k), starts = penStarts(text, L, k);
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const sp = starts.map(s => [x0 + s.p[0], base + s.p[1]]);
+    if (dots) {   // small grey dots about 11 apart along the middle line, none under a starting dot
+      ctx.fillStyle = '#8f8f8f';
+      const cell = 11, grid = new Map(), keyOf = (x, y) => Math.floor(x / cell) + ',' + Math.floor(y / cell);
+      L.pts.forEach(([u, v]) => {
+        const x = x0 + u, y = base + v, cx = Math.floor(x / cell), cy = Math.floor(y / cell);
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const [a, b] of grid.get((cx + i) + ',' + (cy + j)) || []) if (Math.hypot(a - x, b - y) < cell) return;
+        if (sp.some(([a, b]) => Math.hypot(a - x, b - y) < 14)) return;
+        const kk = keyOf(x, y); if (!grid.has(kk)) grid.set(kk, []); grid.get(kk).push([x, y]);
+        ctx.beginPath(); ctx.arc(x, y, 3.3, 0, TAU); ctx.fill();
+      });
+    }
+    // the starting dots: one dot where two strokes start together; numbers when a letter or word has several strokes
+    const count = {}, num = starts.map(s => (count[s.chunk] = (count[s.chunk] || 0) + 1)), drawn = [];
+    starts.forEach((s, n) => {
+      const [x, y] = sp[n];
+      let d = drawn.find(e => Math.hypot(e.x - x, e.y - y) < 12);
+      if (!d) { ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(x, y, 8.5, 0, TAU); ctx.fill(); d = { x, y, nums: [] }; drawn.push(d); }
+      if (count[s.chunk] > 1) d.nums.push(num[n]);
+      if (!dots || s.dir == null) return;
+      // the small arrow, beside the start, on the side away from the letter, pointing the first way to go
+      const a = s.dir * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a);
+      const clear = sg => Math.min(...L.pts.filter((_, i) => i % 3 === 0).map(([u, v]) => Math.hypot(x0 + u - (x - uy * sg * 17), base + v - (y + ux * sg * 17))));
+      const sg = clear(1) > clear(-1) ? 1 : -1;
+      const bx = x - uy * sg * 17 + ux * 6, by = y + ux * sg * 17 + uy * 6, ex = bx + ux * 19, ey = by + uy * 19;
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey);
+      ctx.moveTo(ex - 7 * Math.cos(a - .5), ey - 7 * Math.sin(a - .5)); ctx.lineTo(ex, ey); ctx.lineTo(ex - 7 * Math.cos(a + .5), ey - 7 * Math.sin(a + .5));
+      ctx.stroke();
+    });
+    ctx.fillStyle = '#000'; ctx.font = "700 17px KidRound, 'Arial Rounded MT Bold', sans-serif"; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    drawn.forEach(d => { if (d.nums.length) ctx.fillText(d.nums.join(' '), d.x - 13, d.y - 13); });
+    ctx.restore();
+  }
+  // The school lines under a line of writing: tall letters, small letters, the baseline, and below if needed
+  function schoolLines(h, base, k, below) {
+    const { ctx } = h;
+    ctx.save(); ctx.lineCap = 'round';
+    [-110, -50, 0, ...(below ? [62] : [])].forEach(v => {
+      ctx.strokeStyle = v ? GUIDE : '#c4c4c4'; ctx.lineWidth = v ? 2 : 3;
+      ctx.beginPath(); ctx.moveTo(20, base + v * k); ctx.lineTo(580, base + v * k); ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  // A letter page: the capital and the small letter big, dotted. Under them, one small letter dotted,
+  // then the same letter again with only its starting dot, to write alone.
   const letterPage = L => h => {
-    const { sh } = h;
-    sh(star(60, 70, 28)); sh(star(540, 70, 28)); sh(star(60, 740, 28)); sh(star(540, 740, 28));
-    bubbleText(h, L, 300, 640, 620, 540);
+    const big = L + ' ' + L.toLowerCase(), l = L.toLowerCase();
+    const k1 = Math.min(2.3, 540 / (penWidth(big, 1) || 1)), base1 = 70 + 110 * k1;
+    schoolLines(h, base1, k1, hangs(big));
+    writeLine(h, big, 300 - penWidth(big, k1) / 2, base1, k1, true);
+    const k2 = 1.4, w2 = penWidth(l, k2), step = w2 + 34 * k2, n = Math.min(5, Math.floor((560 - w2) / step) + 1);
+    const base2 = 740 - (hangs(l) ? 62 * k2 : 0), x2 = 300 - ((n - 1) * step + w2) / 2;
+    schoolLines(h, base2, k2, hangs(l));
+    for (let i = 0; i < n; i++) writeLine(h, l, x2 + i * step, base2, k2, i === 0);
   };
-  const cursivePage = L => h => traceText(h, L + L.toLowerCase(), 300, 560, 280, 540, 44);
+  // A word page: the word dotted, then a practice line with only the starting dots. As big as the page allows.
+  const wordPage = word => h => {
+    const text = cap1(word), below = hangs(text), tall = 110 + (below ? 62 : 0), gap = 60;
+    const k = Math.min(2.1, 540 / (penWidth(text, 1) || 1), (800 - 100 - gap) / (2 * tall));
+    const top = (800 - 2 * tall * k - gap) / 2, base1 = top + 110 * k, base2 = base1 + tall * k + gap, x0 = 300 - penWidth(text, k) / 2;
+    schoolLines(h, base1, k, below); writeLine(h, text, x0, base1, k, true);
+    schoolLines(h, base2, k, below); writeLine(h, text, x0, base2, k, false);
+  };
   const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
   const WORDS = ['Frida', 'Papa', 'Maman'];
 
@@ -3170,8 +3285,7 @@
       { id: 'v-opera',     name: 'Sydney Opera House', draw: MON.opera },
     ]},
     { id: 'words', name: 'Words', words: true, items: WORDS.map(w => ({ id: 'w-' + w.toLowerCase(), name: w, draw: wordPage(w), trace: true })) },
-    { id: 'abc', name: 'ABC', items: ABC.map(L => ({ id: 'l-' + L, name: L, draw: letterPage(L), trace: true })) },
-    { id: 'cursive', name: 'Cursive', items: ABC.map(L => ({ id: 'k-' + L, name: L + L.toLowerCase(), draw: cursivePage(L), trace: true })) },
+    { id: 'cursive', name: 'Letters', items: ABC.map(L => ({ id: 'k-' + L, name: L + L.toLowerCase(), draw: letterPage(L), trace: true })) },
   ];
   const ALL = CATALOG.flatMap(c => c.items);
 
@@ -3182,7 +3296,7 @@
     { id: 'colour', name: 'Colouring', emblem: 'colour',
       sets: ['monstres', 'insectes', 'sauvages', 'princesses', 'creatures', 'family', 'vehicles', 'pets', 'ocean', 'farm', 'dino', 'robots', 'architecture'] },
     { id: 'write', name: 'Writing', emblem: 'write',
-      sets: ['words', 'abc', 'cursive'] },
+      sets: ['words', 'cursive'] },   // ABC and Cursive became one set, Letters (December 2026)
   ];
 
   function render(item, ctx, scale) {
@@ -3287,8 +3401,8 @@
       ld[i * 4] = 58; ld[i * 4 + 1] = 42; ld[i * 4 + 2] = 64; ld[i * 4 + 3] = a;
       wall[i] = a > 100 ? 1 : 0;
     }
-    // Tiny specks where lines meet become part of the outline
-    const { lab, comps } = components();
+    // Tiny specks where lines meet become part of the outline (not on Writing pages: they have no areas to fill)
+    const { lab, comps } = item.trace ? { comps: [] } : components();
     const tiny = new Set(comps.filter(c => c.area < 120).map(c => c.id));
     if (tiny.size) for (let i = 0; i < N; i++) if (tiny.has(lab[i])) { wall[i] = 1; ld[i * 4 + 3] = 255; }
     lctx.putImageData(lineImg, 0, 0);
