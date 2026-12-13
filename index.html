@@ -2367,6 +2367,7 @@
   // the cursive font, so words keep its joins; letters.js only says where each letter starts.
   // A page: the guided line at the top, then a practice line (see letterPage and wordPage below).
   const GUIDE = '#d6d6d6';                        // the school lines
+  const START_INK = '#4a4a4a';  // start dots, their numbers and arrows: dark but softer than black
   const STARTS = (typeof LETTER_STARTS !== 'undefined') ? LETTER_STARTS : {};
   const PENFONT = px => `400 ${px}px KidCursive, cursive`;
   const cap1 = w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
@@ -2458,7 +2459,7 @@
       L.pts.forEach(([u, v]) => {
         const x = x0 + u, y = base + v, cx = Math.floor(x / cell), cy = Math.floor(y / cell);
         for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const [a, b] of grid.get((cx + i) + ',' + (cy + j)) || []) if (Math.hypot(a - x, b - y) < cell) return;
-        if (sp.some(([a, b]) => Math.hypot(a - x, b - y) < 14)) return;
+        if (sp.some(([a, b]) => Math.hypot(a - x, b - y) < 11)) return;
         const kk = keyOf(x, y); if (!grid.has(kk)) grid.set(kk, []); grid.get(kk).push([x, y]);
         ctx.beginPath(); ctx.arc(x, y, 3.3, 0, TAU); ctx.fill();
       });
@@ -2468,7 +2469,7 @@
     starts.forEach((s, n) => {
       const [x, y] = sp[n];
       let d = drawn.find(e => Math.hypot(e.x - x, e.y - y) < 12);
-      if (!d) { ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(x, y, 8.5, 0, TAU); ctx.fill(); d = { x, y, nums: [] }; drawn.push(d); }
+      if (!d) { ctx.fillStyle = START_INK; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, TAU); ctx.fill(); d = { x, y, nums: [] }; drawn.push(d); }
       if (count[s.chunk] > 1) d.nums.push(num[n]);
       if (!dots || s.dir == null) return;
       // the small arrow, beside the start, on the side away from the letter, pointing the first way to go
@@ -2476,12 +2477,12 @@
       const clear = sg => Math.min(...L.pts.filter((_, i) => i % 3 === 0).map(([u, v]) => Math.hypot(x0 + u - (x - uy * sg * 17), base + v - (y + ux * sg * 17))));
       const sg = clear(1) > clear(-1) ? 1 : -1;
       const bx = x - uy * sg * 17 + ux * 6, by = y + ux * sg * 17 + uy * 6, ex = bx + ux * 19, ey = by + uy * 19;
-      ctx.strokeStyle = '#000'; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey);
+      ctx.strokeStyle = START_INK; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey);
       ctx.moveTo(ex - 7 * Math.cos(a - .5), ey - 7 * Math.sin(a - .5)); ctx.lineTo(ex, ey); ctx.lineTo(ex - 7 * Math.cos(a + .5), ey - 7 * Math.sin(a + .5));
       ctx.stroke();
     });
-    ctx.fillStyle = '#000'; ctx.font = "700 17px KidRound, 'Arial Rounded MT Bold', sans-serif"; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-    drawn.forEach(d => { if (d.nums.length) ctx.fillText(d.nums.join(' '), d.x - 13, d.y - 13); });
+    ctx.fillStyle = START_INK; ctx.font = "700 15px KidRound, 'Arial Rounded MT Bold', sans-serif"; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    drawn.forEach(d => { if (d.nums.length) ctx.fillText(d.nums.join(' '), d.x - 9, d.y - 10); });
     ctx.restore();
   }
   // The school lines under a line of writing: tall letters, small letters, the baseline, and below if needed
@@ -2495,17 +2496,27 @@
     ctx.restore();
   }
 
-  // A letter page: the capital and the small letter big, dotted. Under them, one small letter dotted,
-  // then the same letter again with only its starting dot, to write alone.
+  // A letter page: the capital and the small letter big, dotted. Under them, practice lines: the first
+  // starts with one small letter dotted, then only starting dots, to write alone. Letters that hang below
+  // the line (f, g, j, p, q, y) need taller lines, so they get 2 practice lines; the others get 3.
   const letterPage = L => h => {
-    const big = L + ' ' + L.toLowerCase(), l = L.toLowerCase();
-    const k1 = Math.min(2.3, 540 / (penWidth(big, 1) || 1)), base1 = 70 + 110 * k1;
-    schoolLines(h, base1, k1, hangs(big));
+    const big = L + ' ' + L.toLowerCase(), l = L.toLowerCase(), hb = hangs(big), hl = hangs(l);
+    const rows = hl ? 2 : 3, k2 = hl ? 1.15 : 1.2, rowH = (110 + (hl ? 62 : 0)) * k2;
+    const bigH = 110 + (hb ? 62 : 0), room = 800 - 40 - 30 - rows * (rowH + 30);
+    const k1 = Math.min(2.3, 540 / (penWidth(big, 1) || 1), room / bigH);
+    const extra = (room - k1 * bigH) / (rows + 2), gap = 30 + extra;  // spread any spare room evenly
+    const base1 = 40 + extra + 110 * k1;
+    schoolLines(h, base1, k1, hb);
     writeLine(h, big, 300 - penWidth(big, k1) / 2, base1, k1, true);
-    const k2 = 1.4, w2 = penWidth(l, k2), step = w2 + 34 * k2, n = Math.min(5, Math.floor((560 - w2) / step) + 1);
-    const base2 = 740 - (hangs(l) ? 62 * k2 : 0), x2 = 300 - ((n - 1) * step + w2) / 2;
-    schoolLines(h, base2, k2, hangs(l));
-    for (let i = 0; i < n; i++) writeLine(h, l, x2 + i * step, base2, k2, i === 0);
+    const w2 = penWidth(l, k2), step = Math.max(w2 + 34 * k2, 110), n = Math.min(5, Math.floor((560 - w2) / step) + 1);
+    const x2 = 300 - ((n - 1) * step + w2) / 2;
+    let y = base1 + (hb ? 62 : 0) * k1;
+    for (let r = 0; r < rows; r++) {
+      const base = y + gap + 110 * k2;
+      schoolLines(h, base, k2, hl);
+      for (let i = 0; i < n; i++) writeLine(h, l, x2 + i * step, base, k2, r === 0 && i === 0);
+      y = base + (hl ? 62 : 0) * k2;
+    }
   };
   // A word page: the word dotted, then a practice line with only the starting dots. As big as the page allows.
   const wordPage = word => h => {
