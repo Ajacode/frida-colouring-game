@@ -3532,7 +3532,7 @@
         .catch(() => {}).then(() => { loading = null; });
     }
     undo = [];
-    if (item.trace && typeof setMode === 'function') { setMode('brush'); sizes.children[2].click(); }
+    if (item.trace && typeof setMode === 'function') { setMode('brush'); sizes.children[0].click(); }   // Writing: the brush, thin, to follow the dots
   }
 
   // ================= Painting =================
