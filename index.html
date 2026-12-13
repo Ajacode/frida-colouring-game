@@ -351,9 +351,21 @@
   .pic span { font-size:.95rem; font-style:italic; color:var(--muted); }
   body.nonames .pic span { display:none; }
   /* The New word pop-up (behind the parent gate): one box for the word, one button */
-  #newWord { display:block; width:100%; box-sizing:border-box; margin-top:var(--sp-4); min-height:52px; padding:0 var(--sp-3);
+  .wordin { display:block; width:100%; box-sizing:border-box; margin-top:var(--sp-3); min-height:52px; padding:0 var(--sp-3);
     font:inherit; font-size:1.3rem; border-radius:var(--r-sheet); border:1px solid rgba(42,35,32,.18); background:var(--page); color:var(--ink); }
-  #wordForm button { display:block; width:100%; min-height:52px; margin-top:var(--sp-4); font-size:1.1rem; }
+  #wordForm button, #ownerForm button { display:block; width:100%; min-height:52px; margin-top:var(--sp-4); font-size:1.1rem; }
+  .wordlist { list-style:none; margin:var(--sp-3) 0 0; padding:0; }
+  .wordlist li { display:flex; align-items:center; gap:var(--sp-2); min-height:52px; border-bottom:1px solid rgba(42,35,32,.12); }
+  .wordlist .wd { flex:1; font-family:var(--font-sign); font-size:1.4rem; }
+  .wordlist small { color:var(--muted); font-size:.85rem; }
+  .wordlist .ask { flex:1; }
+  .wordlist .seg button { min-height:40px; padding:0 var(--sp-3); }
+  /* The first time the book opens: whose book is this? The name is typed in the signature's handwriting. */
+  .owner { text-align:center; }
+  .owner .gatefor { margin:0; font-size:.8rem; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
+  .owner .belongs { margin:var(--sp-2) 0 0; font-weight:400; font-style:italic; font-size:1.5rem; }
+  #ownerName { font-family:var(--font-sign); font-size:2rem; min-height:72px; text-align:center; }
+  .owner h3 { margin-top:var(--sp-5); }
   @media (max-width:380px) {   /* small phones: slightly smaller buttons so the row stays on one line */
     .dot { width:40px; height:40px; } .shp { width:44px; height:44px; } .palbtn .pie { width:30px; height:30px; }
     .palbtn { padding:5px 10px 5px 6px; gap:6px; } .palbtn span { font-size:.9rem; }
@@ -406,7 +418,7 @@
   <div class="coverdesk" id="coverDesk">
     <div class="cover" id="cover" role="button" tabindex="0" aria-label="Open the notebook">
       <div class="band"></div>
-      <div class="stamp"><div class="w">Frida Land</div><div class="n">Nº 1</div></div>
+      <div class="stamp"><div class="w" id="coverName"></div><div class="n">Nº 1</div></div>
     </div>
   </div>
 
@@ -414,7 +426,7 @@
   <div class="screen wait" id="scrHome">
     <div class="ribbon"></div>
     <header class="mast">
-      <h1 class="signature">Frida Land</h1>
+      <h1 class="signature" id="homeName"></h1>
       <div class="edition">Nº 1</div>
     </header>
     <div class="tiles" id="homeGrid"></div>
@@ -483,6 +495,9 @@
     <div class="card sheet settings"><div class="page">
       <div class="cardhead"><h2>Grown-ups</h2><button class="ico" id="closeSet" data-icon="close" aria-label="Close"></button></div>
       <p class="hint">How the notebook looks. Saved on this device.</p>
+      <h3>Whose book</h3>
+      <input id="setOwner" class="wordin" maxlength="10" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="The child's name">
+      <p class="hint">Shown on the cover and on Home, and the first word to trace.</p>
       <h3>Paper</h3>
       <div class="seg" data-key="paper"><button data-v="grain">Soft grain</button><button data-v="laid">Laid lines</button><button data-v="dots">Dot grid</button><button data-v="plain">Plain</button></div>
       <h3>Cover</h3>
@@ -498,14 +513,34 @@
     </div></div>
   </div>
 
-  <!-- Grown-ups: type a new word for a Writing page. Opened by the + card in Words, behind the parent gate (DESIGN.md section 10). -->
+  <!-- Grown-ups: the words to trace. Opened by the + card in Words, behind the parent gate (DESIGN.md section 10).
+       The list and the bins are made by renderWordList() in the code. -->
   <div class="overlay" id="wordBox">
     <div class="card sheet settings"><div class="page">
-      <div class="cardhead"><h2>A new word</h2><button class="ico" id="closeWord" data-icon="close" aria-label="Close"></button></div>
-      <p class="hint">Makes a page to trace in joined-up letters. Letters only, up to 10.</p>
+      <div class="cardhead"><h2>Words</h2><button class="ico" id="closeWord" data-icon="close" aria-label="Close"></button></div>
+      <p class="hint">Each word is a page to trace in joined-up letters.</p>
+      <ul class="wordlist" id="wordList"></ul>
       <form id="wordForm">
-        <input id="newWord" maxlength="10" placeholder="e.g. Mamie" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="The new word">
+        <h3>Add a word</h3>
+        <input id="newWord" class="wordin" maxlength="10" placeholder="e.g. Mamie" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="The new word">
         <button class="t big" type="submit">Make page</button>
+      </form>
+      <p class="hint" id="wordMore">Three words are free. More words will come with the full book.</p>
+    </div></div>
+  </div>
+
+  <!-- The first time the cover opens: a grown-up types whose book this is, and two words to trace. No close button: it's needed once. -->
+  <div class="overlay" id="ownerBox">
+    <div class="card sheet settings owner"><div class="page">
+      <p class="gatefor">For grown-ups</p>
+      <h2 class="belongs">This book belongs to</h2>
+      <form id="ownerForm">
+        <input id="ownerName" class="wordin" maxlength="10" placeholder="Their name" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" aria-label="The child's name">
+        <h3>Two words to trace</h3>
+        <p class="hint">Family, a pet, a friend. You can change them later in Writing, Words.</p>
+        <input id="ownerW1" class="wordin" maxlength="10" placeholder="e.g. Mum" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" aria-label="First word">
+        <input id="ownerW2" class="wordin" maxlength="10" placeholder="e.g. Dad" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="Second word">
+        <button class="t big" type="submit">Open the book</button>
       </form>
     </div></div>
   </div>
@@ -2541,7 +2576,6 @@
     schoolLines(h, base2, k, below); writeLine(h, text, x0, base2, k, false);
   };
   const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-  const WORDS = ['Frida', 'Papa', 'Maman'];
 
   // ================= Monstres (Frida's own drawings) =================
   // Copied from the sketch Frida and Papa drew: assets/sketches/monstres.jpg
@@ -3309,7 +3343,7 @@
       { id: 'v-taj',       name: 'Taj Mahal',         draw: MON.taj },
       { id: 'v-opera',     name: 'Sydney Opera House', draw: MON.opera },
     ]},
-    { id: 'words', name: 'Words', words: true, items: WORDS.map(w => ({ id: 'w-' + w.toLowerCase(), name: w, draw: wordPage(w), trace: true })) },
+    { id: 'words', name: 'Words', words: true, items: [] },   // filled by buildWords(): the owner's name, then the words a grown-up added
     { id: 'cursive', name: 'Letters', items: ABC.map(L => ({ id: 'k-' + L, name: L + L.toLowerCase(), draw: letterPage(L), trace: true })) },
   ];
   const ALL = CATALOG.flatMap(c => c.items);
@@ -3837,17 +3871,67 @@
     return c;
   }
   const fontsReady = Promise.all([document.fonts.load("700 100px KidRound"), document.fonts.load("400 100px KidCursive")]).catch(() => {});
+  // The book's owner and the words to trace (DESIGN.md section 10). The name is asked once, right after the cover
+  // opens the first time; it names the book ("Frida Land") and is the first Words card. A grown-up adds
+  // FREE_WORDS more words; more than that will need the full book (not built yet).
+  const OWNER_KEY = 'fridaland-owner', WORDS_KEY = 'cb-words', FREE_WORDS = 2;
   const wordsCat = CATALOG.find(c => c.id === 'words');
+  const cleanWord = w => (w || '').trim().replace(/[^A-Za-zÀ-ÿ' -]/g, '').slice(0, 10).trim();
+  const readWords = () => { try { return JSON.parse(localStorage.getItem(WORDS_KEY) || '[]').map(cleanWord).filter(Boolean); } catch (_) { return []; } };
+  const writeWords = ws => { try { localStorage.setItem(WORDS_KEY, JSON.stringify(ws)); } catch (_) {} };
+  let owner = ''; try { owner = cleanWord(localStorage.getItem(OWNER_KEY)); } catch (_) {}
+  const sameWord = (a, b) => a.toLowerCase() === b.toLowerCase();
+  // Rebuild the Words set: the owner's name first (id 'w-me', so a new name keeps its place), then the added words.
+  // Cards that didn't change keep their object, so a page being traced keeps its tracing.
+  function buildWords() {
+    const old = id => wordsCat.items.find(i => i.id === id);
+    const items = [];
+    if (owner) items.push(old('w-me') || { id: 'w-me', name: cap1(owner), draw: wordPage(owner), trace: true });
+    readWords().forEach(w => {
+      const id = 'w-' + w.toLowerCase();
+      if ((owner && sameWord(w, owner)) || items.some(i => i.id === id)) return;
+      items.push(old(id) || { id, name: cap1(w), draw: wordPage(w), trace: true });
+    });
+    for (let i = ALL.length - 1; i >= 0; i--) if (ALL[i].id.startsWith('w-')) ALL.splice(i, 1);
+    ALL.push(...items); wordsCat.items = items;
+  }
+  // Forget a page completely: its card and its tracing
+  function dropPage(id) {
+    delete saved[id];
+    wordsCat.items = wordsCat.items.filter(i => i.id !== id);
+    if (current && current.id === id) current = null;
+  }
+  // The name on the cover, on Home and in the browser tab
+  function showOwner() {
+    const t = owner ? cap1(owner) + ' Land' : '';
+    if ($('coverName')) $('coverName').textContent = t;   // the cover is gone once it has been opened
+    $('homeName').textContent = t;
+    document.title = t || 'Colouring book';
+  }
+  function setOwner(name) {
+    name = cleanWord(name); if (!name || name === owner) return;
+    owner = name;
+    try { localStorage.setItem(OWNER_KEY, owner); } catch (_) {}
+    dropPage('w-me');   // a new name is a new page: the old tracing doesn't fit it
+    buildWords(); showOwner();
+  }
+  // Add a word: false if there's no room (the free words are used up)
   const addWord = (w, open) => {
-    w = w.trim().replace(/[^A-Za-zÀ-ÿ' -]/g, '').slice(0, 10);
-    if (!w) return;
-    const id = 'w-' + w.toLowerCase();
-    let item = wordsCat.items.find(i => i.id === id);
-    if (!item) { item = { id, name: cap1(w), draw: wordPage(w), trace: true }; wordsCat.items.push(item); ALL.push(item); }
-    try { const ws = JSON.parse(localStorage.getItem('cb-words') || '[]'); if (!ws.includes(w)) { ws.push(w); localStorage.setItem('cb-words', JSON.stringify(ws)); } } catch (_) {}
-    if (open) go({ ...history.state, scr: 'colour', item: item.id });
+    w = cleanWord(w); if (!w) return false;
+    const ws = readWords();
+    if (!(owner && sameWord(w, owner)) && !ws.some(x => sameWord(x, w))) {
+      if (ws.length >= FREE_WORDS) return false;
+      ws.push(w); writeWords(ws); buildWords();
+    }
+    const item = wordsCat.items.find(i => i.name.toLowerCase() === w.toLowerCase());
+    if (open && item) go({ ...history.state, scr: 'colour', item: item.id });
+    return true;
   };
-  try { JSON.parse(localStorage.getItem('cb-words') || '[]').forEach(w => addWord(w, false)); } catch (_) {}
+  function removeWord(w) {
+    writeWords(readWords().filter(x => !sameWord(x, w)));
+    dropPage('w-' + w.toLowerCase()); buildWords();
+  }
+  buildWords(); showOwner();
 
   const findItem = id => ALL.find(i => i.id === id);
   const findSet = id => CATALOG.find(c => c.id === id);
@@ -3933,7 +4017,8 @@
     applySettings();   // changes show straight away behind the pop-up
   });
   const closeSet = () => setBox.classList.remove('show');
-  $('grownBtn').onclick = () => askGrownUp(() => setBox.classList.add('show'));   // the key: the gate, then the settings
+  $('grownBtn').onclick = () => askGrownUp(() => { $('setOwner').value = owner; setBox.classList.add('show'); });   // the key: the gate, then the settings
+  $('setOwner').onchange = e => setOwner(e.target.value);   // a new name: cover, Home and the first Words card
   $('closeSet').onclick = closeSet; $('setDone').onclick = closeSet;
   setBox.onclick = e => { if (e.target === setBox) closeSet(); };   // tap outside the card closes it too
   applySettings();
@@ -3953,20 +4038,59 @@
     return b;
   }
   const wordBox = $('wordBox');
-  function openWordBox() {
-    $('newWord').value = '';
-    wordBox.classList.add('show');
-    setTimeout(() => $('newWord').focus(), 50);   // the keyboard comes up straight away
+  let wordsChanged = false;
+  // The list in the Words sheet: the owner's name (no bin: change it in the settings), then each added word with a bin.
+  // A bin asks once more ("Remove Mamie?") before anything goes.
+  function renderWordList() {
+    const ul = $('wordList'); ul.innerHTML = '';
+    const row = html => { const li = document.createElement('li'); li.innerHTML = html; ul.appendChild(li); return li; };
+    if (owner) row(`<span class="wd"></span><small>the book's name</small>`).querySelector('.wd').textContent = cap1(owner);
+    readWords().forEach(w => {
+      const li = row(`<span class="wd"></span><button class="ico" data-icon="bin" aria-label="Remove">${icon('bin')}</button>`);
+      li.querySelector('.wd').textContent = cap1(w);
+      li.querySelector('button').onclick = () => {
+        li.innerHTML = '<span class="ask"></span><div class="seg"><button class="no">Keep</button><button class="on">Remove</button></div>';
+        li.querySelector('.ask').textContent = `Remove ${cap1(w)}?`;
+        li.querySelector('.no').onclick = renderWordList;
+        li.querySelector('.on').onclick = () => { removeWord(w); wordsChanged = true; renderWordList(); };
+      };
+    });
+    const room = readWords().length < FREE_WORDS;
+    $('wordForm').hidden = !room; $('wordMore').hidden = room;
   }
-  $('closeWord').onclick = () => wordBox.classList.remove('show');
-  wordBox.onclick = e => { if (e.target === wordBox) wordBox.classList.remove('show'); };
+  function openWordBox() {
+    $('newWord').value = ''; wordsChanged = false;
+    renderWordList();
+    wordBox.classList.add('show');
+    if (readWords().length < FREE_WORDS) setTimeout(() => $('newWord').focus(), 50);   // the keyboard comes up straight away
+  }
+  const closeWordBox = () => { wordBox.classList.remove('show'); if (wordsChanged) show(history.state); };   // redraw the cards
+  $('closeWord').onclick = closeWordBox;
+  wordBox.onclick = e => { if (e.target === wordBox) closeWordBox(); };
   $('wordForm').onsubmit = e => {
     e.preventDefault();
-    const w = $('newWord').value;
-    if (!w.replace(/[^A-Za-zÀ-ÿ]/g, '')) { $('newWord').focus(); return; }   // nothing usable typed: stay open
+    if (!cleanWord($('newWord').value).replace(/[^A-Za-zÀ-ÿ]/g, '')) { $('newWord').focus(); return; }   // nothing usable typed: stay open
     wordBox.classList.remove('show');
-    addWord(w, true);   // makes the page and opens it
+    addWord($('newWord').value, true);   // makes the page and opens it
   };
+
+  // The first time the book opens: whose book is this? (ownerBox). Then Home plays its opening with the name.
+  function askOwner(then) {
+    const box = $('ownerBox');
+    box.classList.add('show');
+    setTimeout(() => $('ownerName').focus(), 50);
+    $('ownerForm').onsubmit = e => {
+      e.preventDefault();
+      const name = cleanWord($('ownerName').value);
+      if (!name) { $('ownerName').focus(); return; }
+      const ws = [];
+      [$('ownerW1').value, $('ownerW2').value].map(cleanWord).forEach(w => { if (w && !sameWord(w, name) && !ws.some(x => sameWord(x, w))) ws.push(w); });
+      writeWords(ws);   // the two words replace any earlier ones: a fresh book
+      setOwner(name); buildWords();
+      box.classList.remove('show');
+      then();
+    };
+  }
 
   // The parent gate (DESIGN.md section 1). askGrownUp(then) asks "What is seven plus five?" with three answers;
   // the right one closes the gate and runs then(). A wrong one shakes the card gently and asks a new sum.
@@ -4020,10 +4144,11 @@
   function openCover() {
     if (coverDesk.classList.contains('open')) return;
     coverDesk.classList.add('open');
-    setTimeout(playIntro, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 550);
+    setTimeout(startHome, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 550);
     setTimeout(() => coverDesk.remove(), 1300);
   }
-  if (document.body.classList.contains('nocover')) { coverDesk.remove(); started.then(playIntro); }
+  const startHome = () => owner ? playIntro() : askOwner(playIntro);   // a new book asks whose it is first
+  if (document.body.classList.contains('nocover')) { coverDesk.remove(); started.then(startHome); }
   else {
     $('cover').onclick = openCover;
     $('cover').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCover(); } };
