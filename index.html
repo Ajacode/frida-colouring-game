@@ -92,7 +92,7 @@
   /* Shapes: the shape buttons, then preview + size slider + filled/outline */
   .shapeopts { display:none; flex-direction:column; gap:10px; border-top:1.5px dashed rgba(42,35,32,.2); padding-top:12px; }
   .shapeopts.show { display:flex; }
-  .shapes { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; justify-items:center; }
+  .shapes { display:grid; grid-template-columns:repeat(6, 1fr); gap:8px; justify-items:center; }
   /* On the pop-up's paper, the shapes, the preview and the filled / outline box are small white cards */
   .shp { width:50px; height:50px; border-radius:var(--r-sheet); border:none; padding:3px; cursor:pointer; background:var(--page);
     box-shadow:0 0 0 1px rgba(42,35,32,.08), 0 6px 8px -6px rgba(42,35,32,.4); }
@@ -117,7 +117,7 @@
   @media (max-width:520px) {   /* phones: a tighter tool pop-up */
     #toolBox .page { gap:10px; } .shapeopts { gap:8px; padding-top:8px; }
     .traytools { gap:var(--sp-3); }
-    .shp { width:46px; height:46px; }
+    .shp { width:48px; height:48px; }   /* 48px: the child tap size (DESIGN.md section 5) */
     .shapectl { flex-wrap:nowrap; gap:8px; } .preview { width:64px; height:64px; }
     .slider { min-width:0; } .mode { width:50px; min-height:52px; }
   }
@@ -145,7 +145,7 @@
   .sw.light { box-shadow:0 0 0 2px rgba(0,0,0,.45); }   /* cream, yellow...: a darker ring so they show on white */
   .sw.on { outline:1.5px solid var(--ink); outline-offset:3px; }   /* a fine pencil circle around the chosen colour */
   /* The artist picker pop-up: a grid of big round buttons, then the chosen artist's name, dates and fact */
-  .artists { display:grid; grid-template-columns:repeat(auto-fill, minmax(76px, 1fr)); gap:14px 6px; margin:12px 0 4px; }
+  .artists { display:grid; grid-template-columns:repeat(auto-fill, minmax(76px, 1fr)); gap:14px 8px; margin:12px 0 4px; }
   .artbtn { display:flex; flex-direction:column; align-items:center; gap:4px; padding:0; border:none; background:none;
     color:var(--ink); font:inherit; font-size:.8rem; font-weight:700; line-height:1.1; cursor:pointer; }
   /* Artist buttons: the colour circle, a white disc with the drawing, a fine pencil circle around the chosen one */
@@ -166,7 +166,7 @@
   .say { display:none !important; }
   body.speech .say { display:inline-flex !important; }
   button.ico.say { align-items:center; justify-content:center; }   /* Listen: a round icon button, like Back */
-  .factline button.ico.say { width:44px; height:44px; }
+  .factline button.ico.say { width:48px; height:48px; }
   .cardhead { display:flex; align-items:center; justify-content:space-between; }
   .cardhead h2 { margin:0; font-size:1.3rem; }
   .cardhead button:only-child { margin-left:auto; }   /* a pop-up without a heading: ✕ stays top right */
@@ -188,12 +188,12 @@
   button.big { background:var(--ink); color:var(--cream); font-weight:700; }
   /* Brush sizes: three dots on wide screens, one button that cycles thin → medium → thick on phones.
      Hidden (but keeping their space) while Fill is the tool, so the row doesn't jump. */
-  .sizes { display:flex; gap:6px; align-items:center; }
+  .sizes { display:flex; gap:8px; align-items:center; }
   .sizes, .cyc { visibility:hidden; }
   .sizes.show, .cyc.show { visibility:visible; }
   @media (max-width:520px) { .sizes { display:none; } }
   @media (min-width:521px) { .dot.cyc { display:none; } }
-  .dot { width:44px; height:44px; border-radius:50%; border:none; background:var(--sheet); cursor:pointer;
+  .dot { width:48px; height:48px; border-radius:50%; border:none; background:var(--sheet); cursor:pointer;
     box-shadow:var(--shadow-1); display:grid; place-items:center; padding:0; }
   .dot i { display:block; border-radius:50%; background:var(--ink); }
   .dot.on { outline:1.5px solid var(--ink); outline-offset:3px; }   /* the same pencil circle as the swatches */
@@ -397,8 +397,8 @@
   .owner .belongs { margin:var(--sp-2) 0 0; font-weight:400; font-style:italic; font-size:1.5rem; }
   #ownerName { font-family:var(--font-sign); font-size:2rem; min-height:72px; text-align:center; }
   .owner h3 { margin-top:var(--sp-5); }
-  @media (max-width:380px) {   /* small phones: slightly smaller buttons so the row stays on one line */
-    .dot { width:40px; height:40px; } .shp { width:44px; height:44px; } .palbtn .pie { width:30px; height:30px; }
+  @media (max-width:380px) {   /* small phones: a slimmer artist sheet so the row stays on one line; taps stay 48px */
+    .shapes { grid-template-columns:repeat(5, 1fr); } .palbtn .pie { width:30px; height:30px; }
     .palbtn { padding:5px 10px 5px 6px; gap:6px; } .palbtn span { font-size:.9rem; }
   }
   /* On a phone the "side" wrapper does nothing: its children lay out as if it weren't there */
@@ -3915,7 +3915,11 @@
   };
   document.getElementById('saveBtn').onclick = () => {
     const btn = document.getElementById('saveBtn');
-    if (!current || isBlank()) { btn.animate([{ rotate: '0deg' }, { rotate: '-12deg' }, { rotate: '12deg' }, { rotate: '0deg' }], 350); return; }   // nothing to keep yet
+    if (!current || isBlank()) {   // nothing to keep yet: the button wiggles (or just blinks if less motion is asked)
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      btn.animate(calm ? [{ opacity: 1 }, { opacity: .4 }, { opacity: 1 }] : [{ rotate: '0deg' }, { rotate: '-12deg' }, { rotate: '12deg' }, { rotate: '0deg' }], 350);
+      return;
+    }
     const out = snapshot();
     out.toBlob(blob => { if (blob) store.keep({ item: current.id, name: current.name, at: Date.now(), blob }); }, 'image/png');
     playKeep(out.toDataURL('image/png'));
