@@ -15,6 +15,7 @@ const ICONS = {
 
   // Pop-ups: close and done
   close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
   tick: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   // Listen: a speaker with two sound waves (reads the artist's fact aloud)
   speak: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',

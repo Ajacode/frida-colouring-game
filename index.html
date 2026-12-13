@@ -350,8 +350,10 @@
   .pic.cur canvas { box-shadow:0 0 0 3px var(--ink), var(--shadow-paper); }   /* the picture you just coloured */
   .pic span { font-size:.95rem; font-style:italic; color:var(--muted); }
   body.nonames .pic span { display:none; }
-  .wordform { display:flex; gap:8px; padding:0 0 4px; width:min(100%, 640px); }
-  .wordform input { flex:1; min-width:0; font:inherit; font-size:16px; padding:9px 14px; border-radius:var(--r-pill); border:2px solid var(--soft); background:var(--sheet); color:var(--ink); }
+  /* The New word pop-up (behind the parent gate): one box for the word, one button */
+  #newWord { display:block; width:100%; box-sizing:border-box; margin-top:var(--sp-4); min-height:52px; padding:0 var(--sp-3);
+    font:inherit; font-size:1.3rem; border-radius:var(--r-sheet); border:1px solid rgba(42,35,32,.18); background:var(--page); color:var(--ink); }
+  #wordForm button { display:block; width:100%; min-height:52px; margin-top:var(--sp-4); font-size:1.1rem; }
   @media (max-width:380px) {   /* small phones: slightly smaller buttons so the row stays on one line */
     .dot { width:40px; height:40px; } .shp { width:44px; height:44px; } .palbtn .pie { width:30px; height:30px; }
     .palbtn { padding:5px 10px 5px 6px; gap:6px; } .palbtn span { font-size:.9rem; }
@@ -465,7 +467,7 @@
   </div>
 
   <!-- The parent gate (DESIGN.md section 1): a sum written in words and three answers. Only a grown-up gets through.
-       Used by askGrownUp() in the code: the key on Home, and later the photo pages and typed words. -->
+       Used by askGrownUp() in the code: the key on Home, the + card in Words, and later the photo pages. -->
   <div class="overlay" id="gateBox">
     <div class="card sheet gate"><div class="page">
       <div class="cardhead"><button class="ico" id="closeGate" data-icon="close" aria-label="Close"></button></div>
@@ -493,6 +495,18 @@
       <h3>Pictures</h3>
       <div class="seg" data-key="tilt"><button data-v="on">Tilted, as if pasted in</button><button data-v="off">Straight</button></div>
       <button class="t big" id="setDone">Done</button>
+    </div></div>
+  </div>
+
+  <!-- Grown-ups: type a new word for a Writing page. Opened by the + card in Words, behind the parent gate (DESIGN.md section 10). -->
+  <div class="overlay" id="wordBox">
+    <div class="card sheet settings"><div class="page">
+      <div class="cardhead"><h2>A new word</h2><button class="ico" id="closeWord" data-icon="close" aria-label="Close"></button></div>
+      <p class="hint">Makes a page to trace in joined-up letters. Letters only, up to 10.</p>
+      <form id="wordForm">
+        <input id="newWord" maxlength="10" placeholder="e.g. Mamie" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="The new word">
+        <button class="t big" type="submit">Make page</button>
+      </form>
     </div></div>
   </div>
 
@@ -3863,8 +3877,8 @@
     toolBox.classList.remove('show');   // ...and the tool pop-up
     setBox.classList.remove('show');    // ...and the grown-ups settings
     $('gateBox').classList.remove('show');   // ...and the parent gate
+    $('wordBox').classList.remove('show');   // ...and the New word pop-up
     const home = () => show({ scr: 'home' });   // used if something in st is not found
-    document.querySelectorAll('.wordform').forEach(e => e.remove());
     if (st.scr === 'act') {
       const a = findAct(st.act); if (!a) return home();
       $('actTitle').textContent = a.name;
@@ -3875,14 +3889,9 @@
       const cat = findSet(st.set); if (!cat) return home();
       $('setTitle').textContent = cat.name;
       grid.innerHTML = '';
-      if (cat.words) {
-        const fm = document.createElement('form'); fm.className = 'wordform';
-        fm.innerHTML = '<input id="newWord" maxlength="10" placeholder="Type a word, e.g. Mamie" autocomplete="off"><button class="t big" type="submit">Make page</button>';
-        fm.onsubmit = e => { e.preventDefault(); addWord(fm.querySelector('input').value, true); };
-        grid.before(fm);
-      }
       cat.items.forEach(item =>
         grid.appendChild(card(item, item.name, () => go({ ...st, scr: 'colour', item: item.id }), item === current)));
+      if (cat.words) grid.appendChild(newWordCard());   // last card: + (a grown-up types a new word)
     } else if (st.scr === 'colour') {
       const item = findItem(st.item); if (!item) return home();
       if (item !== current) loadPicture(item);
@@ -3928,6 +3937,36 @@
   $('closeSet').onclick = closeSet; $('setDone').onclick = closeSet;
   setBox.onclick = e => { if (e.target === setBox) closeSet(); };   // tap outside the card closes it too
   applySettings();
+
+  // Words: the + card at the end of the set. A blank sheet with a plus; a tap asks the parent gate,
+  // then opens the New word pop-up. Frida can't type words on her own (DESIGN.md section 10).
+  function newWordCard() {
+    const c = document.createElement('canvas'); c.width = 240; c.height = 320;
+    const x = c.getContext('2d');
+    x.strokeStyle = '#8f8f8f'; x.lineWidth = 6; x.lineCap = 'round';
+    x.beginPath(); x.moveTo(120, 125); x.lineTo(120, 195); x.moveTo(85, 160); x.lineTo(155, 160); x.stroke();
+    const b = document.createElement('button'); b.className = 'pic';
+    const s = document.createElement('span'); s.textContent = 'New word';
+    b.append(c, s);
+    b.onclick = () => askGrownUp(openWordBox);
+    b.setAttribute('aria-label', 'New word (for grown-ups)');
+    return b;
+  }
+  const wordBox = $('wordBox');
+  function openWordBox() {
+    $('newWord').value = '';
+    wordBox.classList.add('show');
+    setTimeout(() => $('newWord').focus(), 50);   // the keyboard comes up straight away
+  }
+  $('closeWord').onclick = () => wordBox.classList.remove('show');
+  wordBox.onclick = e => { if (e.target === wordBox) wordBox.classList.remove('show'); };
+  $('wordForm').onsubmit = e => {
+    e.preventDefault();
+    const w = $('newWord').value;
+    if (!w.replace(/[^A-Za-zÀ-ÿ]/g, '')) { $('newWord').focus(); return; }   // nothing usable typed: stay open
+    wordBox.classList.remove('show');
+    addWord(w, true);   // makes the page and opens it
+  };
 
   // The parent gate (DESIGN.md section 1). askGrownUp(then) asks "What is seven plus five?" with three answers;
   // the right one closes the gate and runs then(). A wrong one shakes the card gently and asks a new sum.
