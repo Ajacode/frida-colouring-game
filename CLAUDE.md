@@ -15,7 +15,7 @@ A colouring app for Frida, Antoine's daughter. Antoine is learning to code as a 
 - Colouring (and tracing on Writing pages) is saved per picture in IndexedDB (database `fridaland` version 2, store `colouring`, keys `fridaland-colouring-<picture id>`).
 - Keep (the picture-frame button): a copy of the picture (colour plus outlines, PNG) goes into the store `kept` (`{ item, name, at, blob }`), with a short animation (`playKeep`). A blank picture can't be kept. Kept pictures show in **My pictures** (`scrKept`, Home's third card, newest first). Tapping one opens it big (`viewBox`); its key asks the parent gate, then Save or share, Print, Remove.
 - Two fonts are embedded as base64 in `@font-face` at the top (`KidRound` = Fredoka Bold, `KidCursive` = Playwrite France Moderne). Never print or rewrite those lines; they are huge. Edit around them.
-- Runs on Linux Mint (Firefox/Chrome) and on a phone. Later it becomes an installable app (PWA) published with GitHub Pages: its offline file list must include `index.html`, `icons.js`, `letters.js`, `palettes.js` and `shapes.js` (and any new data file).
+- Runs on Linux Mint (Firefox/Chrome) and on a phone. It is an installable app (PWA) named **Coloveo** (name for now): `manifest.json` (name, colours, icons), `sw.js` (the offline helper) and `appicons/` (the icon, drawn by `appicons/make-icons.py`). The offline file list is `FILES` in `sw.js`: when a new file is needed, add it there and raise `VERSION` (`coloveo-1` → `coloveo-2`). Phones get a published change the second time they open the app. The offline helper only runs from a web address (GitHub Pages or a local server), not from `xdg-open index.html`.
 
 ## Design
 
