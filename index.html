@@ -232,14 +232,14 @@
   .bar h1.quiet { font-size:1.35rem; font-style:italic; font-weight:400; font-variation-settings:'opsz' 36; padding-right:64px; }
   .bar h1.quiet::after { content:""; display:block; width:28px; height:2px; margin-top:4px; background:var(--a1); }
   body.notitle .bar h1.quiet { visibility:hidden; }
-  .bar .ribbon { top:-12px; right:16px; height:84px; }
+  .bar .ribbon { top:-12px; right:16px; height:62px; }   /* stays inside the top bar, clear of the cards */
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }   /* for screen readers only */
   .bar .acts { margin-left:auto; }
   .grid.two { grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:var(--sp-5) var(--sp-4); width:min(100%, 640px); overflow:visible; padding:var(--sp-3) var(--sp-2) var(--sp-5); }
   /* Home: the first page of the notebook. Ribbon, signature, then the colour-block cards (DESIGN.md section 9) */
   #scrHome { position:relative; width:min(100%, 440px); }
   #scrHome.on { min-height:calc(100svh - 24px); justify-content:center; padding-bottom:6svh; }
-  .ribbon { position:absolute; top:-12px; right:40px; width:16px; height:118px; background:var(--a2);
+  .ribbon { position:absolute; top:-12px; right:40px; width:16px; height:76px; background:var(--a2);
     clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%); box-shadow:inset -3px 0 0 rgba(42,35,32,.12); }
   .mast { text-align:center; padding:var(--sp-6) 0 var(--sp-6); }
   .signature { font-family:var(--font-sign); font-weight:400; font-size:clamp(2.6rem, 12vw, 3.4rem); line-height:1.25; margin:0; padding:0 var(--sp-2); }
@@ -259,6 +259,14 @@
   .tile .dots { position:absolute; left:10cqw; bottom:10cqw; display:flex; gap:4.5cqw; }
   .tile .dots i { width:10cqw; height:10cqw; border-radius:50%; box-shadow:0 0 0 2px currentColor; }
   .tile .Aa { position:absolute; left:0; right:0; top:40%; translate:0 -50%; text-align:center; font-family:var(--font-sign); font-size:36cqw; line-height:1; }
+  /* My pictures: the leather of the book, with two kept sheets on it, one taped */
+  .tile.kept { background:var(--leather), var(--cover); color:var(--cream); }
+  .tile .sheets i { position:absolute; left:22cqw; top:20cqw; width:56cqw; height:72cqw; background:var(--sheet); border-radius:2px;
+    box-shadow:0 2px 6px rgba(0,0,0,.3); rotate:-7deg; }
+  .tile .sheets i + i { rotate:4deg; left:24cqw; top:24cqw; }
+  .tile .sheets i + i::before { content:""; position:absolute; left:50%; top:-4cqw; width:24cqw; height:8cqw; translate:-50% 0; rotate:-3deg;
+    background:var(--tape); opacity:.85; }
+  .tile .sheets svg { position:absolute; inset:12cqw 8cqw; width:calc(100% - 16cqw); height:calc(100% - 24cqw); }
   .tile .lines { position:absolute; left:10cqw; right:10cqw; top:58%; height:28cqw; border-block:1.5px solid currentColor; opacity:.55; }
   /* Paper textures (a setting): soft grain is the default in :root */
   :root.t-laid { --tex:var(--grain), repeating-linear-gradient(90deg, rgba(90,65,45,.05) 0 1px, transparent 1px 64px),
@@ -270,6 +278,7 @@
     border:1px solid rgba(42,35,32,.25); background:transparent; display:grid; place-items:center; padding:0; }
   .grown svg { width:20px; height:20px; fill:none; stroke:var(--muted); stroke-width:1.8; stroke-linecap:round; }
   /* The parent gate: a sum in words, three answers as small white cards on the paper */
+  #gateBox { z-index:20; }   /* the sum always comes on top of the pop-up that asked for it */
   .gate { max-width:380px; }
   .gate .page { padding-top:var(--sp-3); }
   .gate .gatefor { margin:0; font-size:.8rem; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
@@ -360,6 +369,28 @@
   .wordlist small { color:var(--muted); font-size:.85rem; }
   .wordlist .ask { flex:1; }
   .wordlist .seg button { min-height:40px; padding:0 var(--sp-3); }
+  /* Keep: the picture slides into a small leather book, which shows a tick (playKeep in the code) */
+  .keepfx { position:fixed; inset:0; z-index:40; pointer-events:none; }
+  .keepfx img { position:fixed; border-radius:var(--r-sheet); box-shadow:var(--shadow-paper); background:#fff; transform-origin:0 0; }
+  .keepfx .kbook { position:fixed; left:50%; bottom:14vh; width:110px; height:140px; margin-left:-55px; border-radius:3px 9px 9px 3px;
+    background:var(--leather), var(--cover); box-shadow:0 10px 24px rgba(0,0,0,.35), inset 5px 0 8px -4px rgba(0,0,0,.45); display:grid; place-items:center; }
+  .keepfx .kbook::before { content:""; position:absolute; inset:8px; border:1.5px dashed rgba(255,255,255,.25); border-radius:2px 6px 6px 2px; }
+  .keepfx .kbook svg { width:56px; height:56px; fill:none; stroke:var(--tape); stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; opacity:0; }
+  /* A kept picture, big, with the grown-ups' key under it */
+  .view { max-width:560px; }
+  .view #viewImg { display:block; width:auto; height:auto; max-width:calc(100% - 16px); max-height:56vh; margin:var(--sp-2) auto 0;   /* its own shape, */
+    padding:8px; background:#fff; border-radius:var(--r-sheet); box-shadow:var(--shadow-paper); }   /* with an even thin white margin */
+  .view .grown { position:static; margin:var(--sp-3) 0 0 auto; }
+  .view .grown[hidden] { display:none; }
+  .view .seg { margin-top:var(--sp-4); justify-content:center; }
+  .view .seg button.warn { background:var(--danger); color:#fff; border-color:var(--danger); }
+  .view .ask { margin:var(--sp-4) 0 0; text-align:center; }
+  #printArea { display:none; }
+  @media print {   /* Print: only the kept picture, as big as the page */
+    body > *:not(#printArea) { display:none !important; }
+    #printArea { display:flex !important; justify-content:center; align-items:center; height:100vh; }
+    #printArea img { max-width:100%; max-height:100vh; }
+  }
   /* The first time the book opens: whose book is this? The name is typed in the signature's handwriting. */
   .owner { text-align:center; }
   .owner .gatefor { margin:0; font-size:.8rem; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
@@ -395,12 +426,12 @@
     #scrHome .mast { grid-column:1; padding:0; }
     #scrHome .signature { font-size:clamp(3.4rem, 5.4vw, 4.6rem); }
     #scrHome .tiles { grid-column:2; width:min(100%, 440px); }
-    #scrHome .ribbon { top:0; right:18%; height:150px; }
+    #scrHome .ribbon { top:0; right:26px; height:150px; }   /* in the margin right of the cards, never over them */
     #scrHome .grown { right:var(--sp-5); bottom:var(--sp-5); }
 
     /* Set lists and sets: one wide page, more pictures per row */
     .bar { width:100%; }
-    .bar .ribbon { top:calc(-1 * var(--sp-6)); right:var(--sp-6); height:110px; }
+    .bar .ribbon { top:calc(-1 * var(--sp-6)); right:var(--sp-6); height:88px; }
     .grid.two { width:100%; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); padding:var(--sp-4) var(--sp-2) var(--sp-5); }
 
     /* Colouring: the picture on the left page, everything else on the right */
@@ -441,14 +472,21 @@
 
   <!-- Level 3: one set shows its pictures -->
   <div class="screen" id="scrSet">
-    <div class="bar"><button class="back" data-back data-icon="back" aria-label="Back"></button><h1 class="quiet" id="setTitle"></h1><div class="ribbon"></div></div>
+    <div class="bar"><button class="back" data-back data-icon="back" aria-label="Back"></button><button class="back" data-home data-icon="home" aria-label="Home"></button><h1 class="quiet" id="setTitle"></h1><div class="ribbon"></div></div>
     <div class="grid two" id="grid"></div>
+  </div>
+
+  <!-- My pictures: the pictures Frida kept (Keep button), newest first. Opened from Home's third card. -->
+  <div class="screen" id="scrKept">
+    <div class="bar"><button class="back" data-back data-icon="back" aria-label="Back"></button><h1 class="quiet">My pictures</h1><div class="ribbon"></div></div>
+    <div class="grid two" id="keptGrid"></div>
   </div>
 
   <!-- Level 4: colouring a picture -->
   <div class="screen" id="scrColour">
   <div class="bar">
     <button class="back" data-back data-icon="back" aria-label="Back"></button>
+    <button class="back" data-home data-icon="home" aria-label="Home"></button>
     <h1 class="sr" id="title"></h1>
     <div class="acts">
       <button class="ico" id="undoBtn" data-icon="undo" title="Undo" aria-label="Undo"></button>
@@ -581,12 +619,20 @@
     </div></div>
   </div>
 
-  <div class="overlay" id="saveBox">
-    <div class="card">
-      <img id="shot" alt="Your coloured picture">
-      <p>Long-press (or right-click) the picture to save it.</p>
-      <button class="t on" id="closeSave">Back to colouring</button>
-    </div>
+  <!-- One kept picture, big. The key under it opens the parent gate, then the grown-up actions. -->
+  <div class="overlay" id="viewBox">
+    <div class="card sheet view"><div class="page">
+      <div class="cardhead"><button class="ico" id="closeView" data-icon="close" aria-label="Close"></button></div>
+      <img id="viewImg" alt="A kept picture">
+      <button class="grown" id="viewKey" aria-label="Grown-ups"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/></svg></button>
+      <div id="viewActs" hidden>
+        <div class="seg"><button id="viewShare">Save or share</button><button id="viewPrint">Print</button><button id="viewDel">Remove</button></div>
+      </div>
+      <div id="viewAsk" hidden>
+        <p class="ask">Remove this picture from the book?</p>
+        <div class="seg"><button id="viewNo">Keep it</button><button class="warn" id="viewYes">Remove</button></div>
+      </div>
+    </div></div>
   </div>
 
   <div class="overlay" id="clearBox">
@@ -3408,22 +3454,34 @@
     let dbp = null;
     const open = () => dbp || (dbp = new Promise((ok, no) => {
       try {
-        const r = indexedDB.open('fridaland', 1);
-        r.onupgradeneeded = () => r.result.createObjectStore('colouring');
+        const r = indexedDB.open('fridaland', 2);   // version 2 added 'kept' (December 2026)
+        r.onupgradeneeded = () => {
+          const db = r.result;
+          if (!db.objectStoreNames.contains('colouring')) db.createObjectStore('colouring');
+          if (!db.objectStoreNames.contains('kept')) db.createObjectStore('kept', { autoIncrement: true });   // { item, name, at, blob }
+        };
         r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
       } catch (e) { no(e); }
     }));
-    const run = (rw, fn) => open().then(db => new Promise((ok, no) => {
-      const t = db.transaction('colouring', rw), req = fn(t.objectStore('colouring'));
+    const run = (rw, fn, name = 'colouring') => open().then(db => new Promise((ok, no) => {
+      const t = db.transaction(name, rw), req = fn(t.objectStore(name));
       t.oncomplete = () => ok(req.result); t.onerror = t.onabort = () => no(t.error);
     }));
     return {
       get: id => run('readonly', s => s.get(SAVE_PREFIX + id)).catch(() => null),
       put: (id, blob) => run('readwrite', s => s.put(blob, SAVE_PREFIX + id)).catch(() => {}),
       del: id => run('readwrite', s => s.delete(SAVE_PREFIX + id)).catch(() => {}),
+      // Kept pictures: copies Frida keeps in her book, each with its own number (key)
+      keep: rec => run('readwrite', s => s.add(rec), 'kept'),
+      allKept: () => open().then(db => new Promise((ok, no) => {
+        const out = [], req = db.transaction('kept').objectStore('kept').openCursor(null, 'prev');   // newest first
+        req.onsuccess = () => { const c = req.result; if (c) { out.push({ key: c.key, ...c.value }); c.continue(); } else ok(out); };
+        req.onerror = () => no(req.error);
+      })).catch(() => []),
+      unkeep: key => run('readwrite', s => s.delete(key), 'kept').catch(() => {}),
     };
   })();
-  const keeps = item => item && !item.trace;   // Writing pages are not saved here: Writing will keep its own saves
+  const keeps = item => !!item;   // every page saves itself, Writing pages too (since December 2026)
   // Turn a saved PNG back into a picture we can draw
   const blobImg = b => new Promise((ok, no) => {
     const u = URL.createObjectURL(b), im = new Image();
@@ -3843,13 +3901,48 @@
     pushUndo(); cctx.fillStyle = '#fff'; cctx.fillRect(0, 0, CW, CH);
     saveSoon(true);
   };
-  document.getElementById('saveBtn').onclick = () => {
+  // Keep (DESIGN.md section 10): a copy of the picture goes into the book (My pictures on Home).
+  // The picture itself stays as it is, so Frida can go on colouring, or start again and keep another one.
+  function snapshot() {
     const out = document.createElement('canvas'); out.width = CW; out.height = CH;
     const o = out.getContext('2d'); o.drawImage(colorC, 0, 0); o.drawImage(lineC, 0, 0);
-    document.getElementById('shot').src = out.toDataURL('image/png');
-    document.getElementById('saveBox').classList.add('show');
+    return out;
+  }
+  const isBlank = () => {   // nothing painted yet: the colour layer is all white
+    const d = cctx.getImageData(0, 0, CW, CH).data;
+    for (let i = 0; i < d.length; i += 16) if (d[i] < 250 || d[i + 1] < 250 || d[i + 2] < 250) return false;
+    return true;
   };
-  document.getElementById('closeSave').onclick = () => document.getElementById('saveBox').classList.remove('show');
+  document.getElementById('saveBtn').onclick = () => {
+    const btn = document.getElementById('saveBtn');
+    if (!current || isBlank()) { btn.animate([{ rotate: '0deg' }, { rotate: '-12deg' }, { rotate: '12deg' }, { rotate: '0deg' }], 350); return; }   // nothing to keep yet
+    const out = snapshot();
+    out.toBlob(blob => { if (blob) store.keep({ item: current.id, name: current.name, at: Date.now(), blob }); }, 'image/png');
+    playKeep(out.toDataURL('image/png'));
+  };
+  // The little show: the picture shrinks and slides into a leather book, the book shows a tick, then all fades
+  function playKeep(src) {
+    const fx = document.createElement('div'); fx.className = 'keepfx';
+    fx.innerHTML = `<div class="kbook"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><img alt="">`;
+    document.body.appendChild(fx);
+    const book = fx.querySelector('.kbook'), tick = fx.querySelector('svg'), img = fx.querySelector('img');
+    const r = colorC.getBoundingClientRect();
+    img.src = src; Object.assign(img.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    const done = () => fx.remove();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {   // calm version: the book and its tick, no flying
+      img.remove(); tick.style.opacity = 1;
+      book.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .8 }, { opacity: 0 }], 1200).onfinish = done;
+      return;
+    }
+    const b = book.getBoundingClientRect(), k = (b.width - 24) / r.width;
+    const dx = b.left + 12 - r.left, dy = b.top + (b.height - r.height * k) / 2 - r.top;
+    book.animate([{ opacity: 0, transform: 'translateY(30px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 300, fill: 'both' });
+    img.animate([{ transform: 'none' }, { transform: `translate(${dx}px, ${dy - 40}px) scale(${k}) rotate(-6deg)`, offset: .75 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${k})`, opacity: 0 }], { duration: 800, delay: 250, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both' });
+    book.animate([{ transform: 'none' }, { transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 300, delay: 1000 });
+    tick.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 250, delay: 1050, fill: 'both' });
+    fx.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, delay: 1700, fill: 'both' }).onfinish = done;
+  }
 
   // ================= Screens and navigation =================
   // Where Frida is, is kept in a small "state" object, for example
@@ -3858,7 +3951,7 @@
   // Each step forward is added to the browser history, so the phone's back
   // button and our ⬅ Back buttons both go back one screen.
   const $ = id => document.getElementById(id);
-  const screens = { home: $('scrHome'), act: $('scrAct'), set: $('scrSet'), colour: $('scrColour') };
+  const screens = { home: $('scrHome'), act: $('scrAct'), set: $('scrSet'), colour: $('scrColour'), kept: $('scrKept') };
   const grid = $('grid');
   function thumb(item) {
     const c = document.createElement('canvas'); c.width = 240; c.height = 320;
@@ -3897,7 +3990,7 @@
   }
   // Forget a page completely: its card and its tracing
   function dropPage(id) {
-    delete saved[id];
+    delete saved[id]; store.del(id);
     wordsCat.items = wordsCat.items.filter(i => i.id !== id);
     if (current && current.id === id) current = null;
   }
@@ -3943,6 +4036,8 @@
     colour: '<span class="C">C</span><svg class="swash" viewBox="0 0 150 200" preserveAspectRatio="none"><path d="M18 150 C 50 118, 88 160, 132 112"/></svg>'
           + '<span class="dots"><i style="background:var(--d1)"></i><i style="background:var(--d2)"></i><i style="background:var(--d3)"></i></span>',
     write:  '<span class="lines"></span><span class="Aa">Aa</span>',
+    kept:   '<span class="sheets"><i></i><i><svg viewBox="0 0 40 50" aria-hidden="true"><circle cx="27" cy="13" r="6" fill="var(--d2)"/>'
+          + '<path d="M2 44 C 10 28, 20 28, 26 38 C 30 32, 35 31, 38 36 L 38 48 L 2 48 Z" fill="var(--d3)"/><circle cx="12" cy="20" r="5" fill="var(--d1)"/></svg></i></span>',
   };
 
   function card(item, label, onTap, cur) {
@@ -3962,6 +4057,7 @@
     setBox.classList.remove('show');    // ...and the grown-ups settings
     $('gateBox').classList.remove('show');   // ...and the parent gate
     $('wordBox').classList.remove('show');   // ...and the New word pop-up
+    $('viewBox').classList.remove('show');   // ...and a kept picture
     const home = () => show({ scr: 'home' });   // used if something in st is not found
     if (st.scr === 'act') {
       const a = findAct(st.act); if (!a) return home();
@@ -3976,6 +4072,26 @@
       cat.items.forEach(item =>
         grid.appendChild(card(item, item.name, () => go({ ...st, scr: 'colour', item: item.id }), item === current)));
       if (cat.words) grid.appendChild(newWordCard());   // last card: + (a grown-up types a new word)
+    } else if (st.scr === 'kept') {
+      const g = $('keptGrid'); g.innerHTML = '';
+      const list = await store.allKept();
+      if (!list.length) {   // nothing kept yet: one empty sheet with the Keep drawing, so the page isn't bare
+        const c = document.createElement('canvas'); c.width = 240; c.height = 320;
+        const b = document.createElement('div'); b.className = 'pic'; b.style.opacity = .55; b.appendChild(c);
+        const x = c.getContext('2d'), sv = new Image();
+        sv.onload = () => x.drawImage(sv, 80, 120, 80, 80);
+        sv.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#8f8f8f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${(typeof ICONS !== 'undefined' && ICONS.keep) || ''}</svg>`);
+        g.appendChild(b);
+      }
+      list.forEach(rec => {
+        const c = document.createElement('canvas'); c.width = 240; c.height = 320;
+        blobImg(rec.blob).then(im => c.getContext('2d').drawImage(im, 0, 0, 240, 320)).catch(() => {});
+        const b = document.createElement('button'); b.className = 'pic';
+        const sp = document.createElement('span'); sp.textContent = (findItem(rec.item) || rec).name;
+        b.append(c, sp);
+        b.onclick = () => openView(rec);
+        g.appendChild(b);
+      });
     } else if (st.scr === 'colour') {
       const item = findItem(st.item); if (!item) return home();
       if (item !== current) loadPicture(item);
@@ -3989,12 +4105,21 @@
         b.onclick = () => go({ scr: 'act', act: a.id });
         g.appendChild(b);
       });
+      const k = document.createElement('button');   // the third card: My pictures, the pictures Frida kept
+      k.className = 'tile kept'; k.innerHTML = EMBLEMS.kept; k.setAttribute('aria-label', 'My pictures');
+      k.onclick = () => go({ scr: 'kept' });
+      g.appendChild(k);
     }
     Object.values(screens).forEach(s => s.classList.remove('on'));
     screens[st.scr].classList.add('on');
     window.scrollTo(0, 0);
   }
-  const go = st => { history.pushState(st, ''); show(st); };
+  // Each step remembers how deep it is (d), so the Home button can rewind straight to Home
+  const go = st => { st = { ...st, d: ((history.state && history.state.d) || 0) + 1 }; history.pushState(st, ''); show(st); };
+  document.querySelectorAll('[data-home]').forEach(b => b.onclick = () => {
+    const d = (history.state && history.state.d) || 0;
+    if (d) history.go(-d); else show({ scr: 'home' });
+  });
   document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => history.back());
   window.addEventListener('popstate', e => show(e.state || { scr: 'home' }));
 
@@ -4092,6 +4217,37 @@
     };
   }
 
+  // One kept picture, big (viewBox). Frida can only look; the key asks the parent gate, then shows
+  // Save or share, Print and Remove. Remove asks once more.
+  const viewBox = $('viewBox');
+  let viewing = null, viewUrl = null;
+  function openView(rec) {
+    viewing = rec;
+    if (viewUrl) URL.revokeObjectURL(viewUrl);
+    viewUrl = URL.createObjectURL(rec.blob);
+    $('viewImg').src = viewUrl; $('printImg').src = viewUrl;
+    $('viewKey').hidden = false; $('viewActs').hidden = true; $('viewAsk').hidden = true;
+    viewBox.classList.add('show');
+  }
+  const closeView = () => viewBox.classList.remove('show');
+  $('closeView').onclick = closeView;
+  viewBox.onclick = e => { if (e.target === viewBox) closeView(); };
+  $('viewKey').onclick = () => askGrownUp(() => { $('viewKey').hidden = true; $('viewActs').hidden = false; viewBox.classList.add('show'); });
+  // A file name like "Frida - Butterfly - 2026-12-13.png"
+  const keptFile = rec => `${owner ? cap1(owner) + ' - ' : ''}${(findItem(rec.item) || rec).name} - ${new Date(rec.at).toISOString().slice(0, 10)}.png`.replace(/[\\/:*?"<>|]/g, '');
+  $('viewShare').onclick = async () => {
+    const name = keptFile(viewing), file = new File([viewing.blob], name, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {   // phones: the share sheet (Photos, messages, email...)
+      try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');   // computers: download the picture
+    a.href = viewUrl; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  };
+  $('viewPrint').onclick = () => window.print();
+  $('viewDel').onclick = () => { $('viewActs').hidden = true; $('viewAsk').hidden = false; };
+  $('viewNo').onclick = () => { $('viewAsk').hidden = true; $('viewActs').hidden = false; };
+  $('viewYes').onclick = async () => { await store.unkeep(viewing.key); closeView(); show(history.state); };
+
   // The parent gate (DESIGN.md section 1). askGrownUp(then) asks "What is seven plus five?" with three answers;
   // the right one closes the gate and runs then(). A wrong one shakes the card gently and asks a new sum.
   // The numbers are written as words so a child who is learning to read can't easily answer.
@@ -4163,5 +4319,6 @@
   window.__ids = ALL.map(i => i.id);
 }
 </script>
+  <div id="printArea"><img id="printImg" alt=""></div>
 </body>
 </html>

@@ -6,6 +6,7 @@
 const ICONS = {
   // ← Back: every screen, top left
   back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  home: '<path d="M4 11.5L12 4.5l8 7"/><path d="M6.5 9.5V19.5h11V9.5"/><path d="M10 19.5v-5h4v5"/>',
   // Undo: an arrow that turns back on itself
   undo: '<path d="M9 5 4 10l5 5"/><path d="M4 10h10.25a4.75 4.75 0 0 1 0 9.5H10"/>',
   // Start again: a bin with its lid
