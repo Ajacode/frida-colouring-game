@@ -21,6 +21,8 @@ A colouring app for Frida, Antoine's daughter. Antoine is learning to code as a 
 
 - `DESIGN.md` holds the design rules (the "notebook" route: paper, colour blocks, sheets, ink). Read it before any change to screens, colours, fonts or layout, and follow its order of work (section 13).
 - `mockups/` holds design mock-ups for reference. They are not part of the app and stay out of the offline file list.
+- `IDEAS.md`: Antoine's ideas for later (artist stats, zoom, straight lines, crayon, texture fill, artist style). `PHOTO-TO-PAGE.md`: the plan for turning a photo of a drawing into a page. Both kept on this laptop only (in `.gitignore`, like DESIGN.md): they mention prices and the paid plan, and the repository is public.
+- `tools/` holds test pages for grown-ups (e.g. `tools/photo-test.html`, the offline photo-to-page test). Kept on this laptop only (in `.gitignore`, like DESIGN.md): not part of the app, not published, not in the offline file list.
 
 ## Screens
 
