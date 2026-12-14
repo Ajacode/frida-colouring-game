@@ -284,16 +284,20 @@
   .grown { position:absolute; right:var(--sp-2); bottom:var(--sp-2); width:44px; height:44px; border-radius:var(--r-pill); cursor:pointer;
     border:1px solid rgba(42,35,32,.25); background:transparent; display:grid; place-items:center; padding:0; }
   .grown svg { width:20px; height:20px; fill:none; stroke:var(--muted); stroke-width:1.8; stroke-linecap:round; }
-  /* The parent gate: a sum in words, three answers as small white cards on the paper */
+  /* The parent gate: a sum in words, the answer typed on a number pad of small white cards on the paper */
   #gateBox { z-index:20; }   /* the sum always comes on top of the pop-up that asked for it */
   .gate { max-width:380px; }
   .gate .page { padding-top:var(--sp-3); }
   .gate .gatefor { margin:0; font-size:.8rem; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
-  .gate .gateq { margin:var(--sp-2) 0 var(--sp-5); font-size:1.5rem; font-style:italic; line-height:1.25; }
-  .gateans { display:flex; justify-content:center; gap:var(--sp-4); }
-  .gateans button { width:76px; height:68px; border:none; border-radius:var(--r-sheet); cursor:pointer; background:var(--page);
-    color:var(--ink); font:inherit; font-size:1.7rem; font-weight:700; box-shadow:var(--shadow-paper), 0 0 0 1px rgba(42,35,32,.08); transition:transform .1s; }
-  .gateans button:active { transform:translateY(1px); }
+  .gate .gateq { margin:var(--sp-2) 0 var(--sp-4); font-size:1.5rem; font-style:italic; line-height:1.25; }
+  .gatetyped { display:flex; justify-content:center; gap:var(--sp-3); margin-bottom:var(--sp-4); }
+  .gatetyped span { width:44px; height:52px; border-bottom:3px solid var(--ink); display:grid; place-items:center; font-size:2rem; font-weight:700; }
+  .gatepad { display:grid; grid-template-columns:repeat(3, 72px); justify-content:center; gap:var(--sp-2); }
+  .gatepad button { height:56px; border:none; border-radius:var(--r-sheet); cursor:pointer; background:var(--page); display:grid; place-items:center;
+    color:var(--ink); font:inherit; font-size:1.6rem; font-weight:700; box-shadow:var(--shadow-paper), 0 0 0 1px rgba(42,35,32,.08); transition:transform .1s; }
+  .gatepad button:active { transform:translateY(1px); }
+  .gatepad svg { width:24px; height:24px; fill:none; stroke:var(--ink); stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+  .gatetyped[hidden], .gatepad[hidden] { display:none; }
   .gate .gatemsg { min-height:1.4em; margin:var(--sp-4) 0 0; font-size:.95rem; color:var(--muted); }
   .gate.shake { animation:shake .3s; }
   @keyframes shake { 25% { translate:-6px 0; } 75% { translate:6px 0; } }
@@ -331,6 +335,7 @@
   .cover .stamp .n { margin-top:var(--sp-2); font-size:.8rem; letter-spacing:.2em; color:rgba(255,255,255,.35); }
   .cover:focus-visible { outline:3px solid var(--tape); outline-offset:-8px; }
   .coverdesk.open { opacity:0; pointer-events:none; }
+  .coverdesk.closing { transition:opacity .3s; }   /* the book closing again (closeBook): show the cover at once, then swing it shut */
   .coverdesk.open .cover { transform:rotateY(-105deg); }
   @media (min-width:600px) and (min-height:560px) {   /* computer, tablet: a closed notebook lying on the desk */
     .coverdesk { background-color:var(--desk); background-image:var(--tex); }
@@ -524,13 +529,20 @@
   </div>
 
   <!-- The parent gate (DESIGN.md section 1): a sum written in words and three answers. Only a grown-up gets through.
-       Used by askGrownUp() in the code: the key on Home, the + card in Words, and later the photo pages. -->
+       Used by askGrownUp() in the code: the key on Home, the + card in Words, the key on a kept picture, and later the photo pages.
+       The answer is typed on a number pad: random tapping almost never gets through. -->
   <div class="overlay" id="gateBox">
     <div class="card sheet gate"><div class="page">
       <div class="cardhead"><button class="ico" id="closeGate" data-icon="close" aria-label="Close"></button></div>
       <p class="gatefor">For grown-ups</p>
       <p class="gateq" id="gateQ"></p>
-      <div class="gateans" id="gateAns"></div>
+      <div class="gatetyped" id="gateTyped"></div>
+      <div class="gatepad" id="gatePad">
+        <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+        <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+        <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+        <span></span><button data-k="0">0</button><button data-k="del" data-icon="back" aria-label="Rub out"></button>
+      </div>
       <p class="gatemsg" id="gateMsg" aria-live="polite"></p>
     </div></div>
   </div>
@@ -4259,43 +4271,72 @@
   $('viewNo').onclick = () => { $('viewAsk').hidden = true; $('viewActs').hidden = false; };
   $('viewYes').onclick = async () => { await store.unkeep(viewing.key); closeView(); show(history.state); };
 
-  // The parent gate (DESIGN.md section 1). askGrownUp(then) asks "What is seven plus five?" with three answers;
-  // the right one closes the gate and runs then(). A wrong one shakes the card gently and asks a new sum.
-  // The numbers are written as words so a child who is learning to read can't easily answer.
+  // The parent gate (DESIGN.md section 1). askGrownUp(then) asks "What is nine plus five?" and the grown-up types
+  // the answer on a number pad; the right one closes the gate and runs then(). With three answer buttons, tapping
+  // the same one again and again got in 1 time in 3 (Frida found that out); typing two digits by chance: 1 in 100.
+  // One wrong answer: a kind warning and a new sum. A second one: the book closes (closeBook) and the gate stays
+  // locked for a minute, even if the app is restarted. The numbers are written as words, so a child who is
+  // learning to read can't easily answer.
+  const GATE_LOCK = 'fridaland-gate-lock', GATE_LOCK_MS = 60 * 1000;
+  let gateWrong = 0;      // wrong answers since the last right one (closing the gate doesn't reset it)
+  let gateInput = null;   // what a key on the pad (or the keyboard) does right now
   function askGrownUp(then) {
-    const gateBox = $('gateBox'), card = gateBox.querySelector('.gate');
+    const gateBox = $('gateBox'), card = gateBox.querySelector('.gate'), pad = $('gatePad'), typed = $('gateTyped');
     const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
     const rnd = n => Math.floor(Math.random() * n);
-    const close = () => gateBox.classList.remove('show');
+    let sum = 0, entry = '', busy = false, tick = 0;
+    const lockLeft = () => Math.max(0, (+localStorage.getItem(GATE_LOCK) || 0) - Date.now());
+    const close = () => { gateBox.classList.remove('show'); clearInterval(tick); gateInput = null; };
+    const shake = () => { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); };   // restart the shake
+    const showEntry = () => { typed.innerHTML = [0, 1].map(i => `<span>${entry[i] || ''}</span>`).join(''); };
     function newSum(msg) {
       let a, b;
       do { a = 3 + rnd(7); b = 3 + rnd(7); } while (a + b < 11);   // each from three to nine, adding up to 11 or more:
-      const sum = a + b;                                             // too hard to count on fingers
-      const answers = [sum];
-      while (answers.length < 3) {   // two wrong answers close to the right one
-        const n = sum + (rnd(2) ? 1 : -1) * (1 + rnd(3));
-        if (!answers.includes(n)) answers.push(n);
-      }
-      for (let i = answers.length - 1; i > 0; i--) { const j = rnd(i + 1); [answers[i], answers[j]] = [answers[j], answers[i]]; }   // shuffle
+      sum = a + b; entry = ''; busy = false;                        // too hard to count on fingers, always two digits
       $('gateQ').textContent = `What is ${WORDS[a]} plus ${WORDS[b]}?`;
       $('gateMsg').textContent = msg || '';
-      const g = $('gateAns'); g.innerHTML = '';
-      answers.forEach(n => {
-        const btn = document.createElement('button');
-        btn.textContent = n;
-        btn.onclick = () => {
-          if (n === sum) { close(); then(); return; }
-          card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');   // restart the shake
-          newSum('Not quite. Here is another one.');
-        };
-        g.appendChild(btn);
-      });
+      pad.hidden = typed.hidden = false;
+      showEntry();
     }
+    function showLock() {   // locked: no sum, just how long to wait; a new sum comes by itself when the time is up
+      pad.hidden = typed.hidden = true;
+      $('gateQ').textContent = 'The grown-ups’ door is locked for a moment.';
+      const update = () => {
+        const s = Math.ceil(lockLeft() / 1000);
+        if (!s) { clearInterval(tick); newSum(); return; }
+        $('gateMsg').textContent = `Try again in ${s} second${s === 1 ? '' : 's'}.`;
+      };
+      update(); tick = setInterval(update, 1000);
+    }
+    function check() {
+      if (+entry === sum) { gateWrong = 0; close(); then(); return; }
+      gateWrong++; shake();
+      if (gateWrong < 2) { newSum('Oops, not quite! It happens to the best of us. Try again, but careful: one more mistake and the book closes.'); return; }
+      gateWrong = 0;
+      localStorage.setItem(GATE_LOCK, Date.now() + GATE_LOCK_MS);
+      pad.hidden = true;
+      $('gateMsg').textContent = 'Two mistakes: the book is closing.';
+      setTimeout(() => { close(); closeBook(); }, 1800);
+    }
+    gateInput = k => {
+      if (busy) return;
+      if (k === 'del') entry = entry.slice(0, -1);
+      else if (entry.length < 2) entry += k;
+      showEntry();
+      if (entry.length === 2) { busy = true; setTimeout(check, 250); }   // a short pause so the second digit is seen
+    };
+    pad.onclick = e => { const b = e.target.closest('button'); if (b && gateInput) gateInput(b.dataset.k); };
     $('closeGate').onclick = close;
     gateBox.onclick = e => { if (e.target === gateBox) close(); };   // tap outside the card closes it too
-    newSum();
+    clearInterval(tick);
+    if (lockLeft()) showLock(); else newSum();
     gateBox.classList.add('show');
   }
+  document.addEventListener('keydown', e => {   // on a computer, the grown-up can type the answer too
+    if (!gateInput || !$('gateBox').classList.contains('show')) return;
+    if (/^[0-9]$/.test(e.key)) gateInput(e.key);
+    else if (e.key === 'Backspace') gateInput('del');
+  });
 
   // Always open on Home
   history.replaceState({ scr: 'home' }, '');
@@ -4315,6 +4356,20 @@
     setTimeout(() => coverDesk.remove(), 1300);
   }
   const startHome = () => owner ? playIntro() : askOwner(playIntro);   // a new book asks whose it is first
+  // Close the book: every pop-up shuts, the app goes back to Home and the cover swings shut over it.
+  // Used by the parent gate after two wrong answers (and later by the colouring time limit).
+  function closeBook() {
+    document.querySelectorAll('.overlay.show').forEach(o => o.classList.remove('show'));
+    const d = (history.state && history.state.d) || 0;
+    if (d) history.go(-d);
+    if (document.body.classList.contains('nocover')) return;   // no cover in the settings: just back to Home
+    screens.home.classList.add('wait');   // so Home plays its opening again when the cover is opened
+    if (!coverDesk.isConnected) document.body.prepend(coverDesk);
+    coverDesk.classList.add('open', 'closing');
+    void coverDesk.offsetWidth;            // start from "open", so the cover visibly swings shut
+    coverDesk.classList.remove('open');
+    setTimeout(() => coverDesk.classList.remove('closing'), 1100);
+  }
   if (document.body.classList.contains('nocover')) { coverDesk.remove(); started.then(startHome); }
   else {
     $('cover').onclick = openCover;
